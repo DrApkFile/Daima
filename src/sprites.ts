@@ -15,6 +15,8 @@ export interface SpritesApi {
   putService(name: string, service: string, port: number, argv: readonly string[]): Promise<void>;
   checkpoint(name: string): Promise<void>;
   update(name: string, body: unknown): Promise<void>;
+  /** The organization the token belongs to, as the API names it (used in Sprite URLs). */
+  orgName(): Promise<string>;
 }
 
 export function spritesApi(token: string, fetchImpl: typeof fetch = fetch): SpritesApi {
@@ -58,5 +60,11 @@ export function spritesApi(token: string, fetchImpl: typeof fetch = fetch): Spri
       void (await call("PUT", `/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(service)}`, { endpoint: { port, protocol: "http" }, process: { argv } })),
     checkpoint: async (name) => void (await stream(await call("POST", `/sprites/${encodeURIComponent(name)}/checkpoint`, {}))),
     update: async (name, body) => void (await call("PUT", `/sprites/${encodeURIComponent(name)}`, body)),
+    orgName: async () => {
+      const list = (await (await call("GET", "/sprites")).json()) as { name?: string; org?: { name?: string } };
+      const n = list.org?.name ?? list.name;
+      if (!n) throw new SpritesError(200, "the Sprites API did not say which organization this token belongs to");
+      return n;
+    },
   };
 }

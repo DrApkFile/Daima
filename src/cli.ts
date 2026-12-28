@@ -30,8 +30,9 @@ const client = (c: Config) => httpClient(c.url, c.secret, token(), 15_000);
 
 async function setup(): Promise<void> {
   const api = spritesApi(token());
-  const org = (process.env.SPRITES_ORG ?? "").trim();
-  if (!org) throw new Error("Set SPRITES_ORG to your organization name.");
+  // The token knows its own organization; SPRITES_ORG is only a fallback.
+  const org = await api.orgName().catch(() => (process.env.SPRITES_ORG ?? "").trim());
+  if (!org) throw new Error("Could not tell which organization the token belongs to. Set SPRITES_ORG.");
   const sprite = `daima-${basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30)}`;
   const secret = randomBytes(24).toString("base64url");
   console.log(`Making Sprite ${sprite}…`);
@@ -47,6 +48,7 @@ async function setup(): Promise<void> {
   // Idle timeout of a few minutes: long enough that a missed beat is noticed before the Sprite naps.
   await api.update(sprite, { config: { idle_timeout_ms: 5 * 60 * 1000 } }).catch(() => undefined);
   const info = await api.getSprite(sprite);
+  console.log(`Sprite info keys: ${Object.keys(info).join(", ")}`);
   const url = `https://daima--${sprite}--default--${org}.sprites.app/`;
   const config: Config = { sprite, url, pageUrl: `https://page--${sprite}--default--${org}.sprites.app/`, secret };
   await mkdir(join(process.cwd(), ".daima"), { recursive: true });
