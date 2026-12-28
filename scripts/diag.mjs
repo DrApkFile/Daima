@@ -17,7 +17,7 @@ console.log("INFO", redact(await get(`/sprites/${name}`)).slice(0, 600));
 console.log("SERVICES", redact(await get(`/sprites/${name}/services`)));
 console.log("SVC LOG", (await get(`/sprites/${name}/services/http/logs`)).slice(-1500));
 console.log("NODE", await exec("command -v node; node --version; command -v python3; python3 --version; ls -la /home/sprite/daima | head"));
-console.log("GATEWAY", (await exec("curl -s -m 10 http://sprite.internal/v1/gateway/list | head -c 3000")).replace(/"setup_url":"[^"]*"/g, '"setup_url":"<url>"').replace(/"manage_url":"[^"]*"/g, '"manage_url":"<url>"').slice(0, 3500));
+console.log("GATEWAY", (await exec(`curl -s -m 10 http://sprite.internal/v1/gateway/list | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"connections":[{"provider":c.get("provider"),"has_gateway":bool(c.get("gateway_base_url")),"usage":(c.get("usage_snippet") or "")[:300]} for c in d.get("connections",[])],"restricted":[{"provider":c.get("provider"),"why":c.get("access_reason")} for c in d.get("restricted",[])],"box_available":[c.get("provider") for c in d.get("available",[]) if "box" in (c.get("provider") or "")]}))'`)).slice(0, 3000));
 console.log("LOCAL HEALTH", await exec("curl -s -m 5 localhost:8080/healthz; echo; curl -s -m 5 localhost:8081/timeline.json | head -c 200"));
 const info = JSON.parse((await (await fetch(`${API}/sprites/${name}`, { headers: H })).text()));
 const url = `${(info.url ?? info.services?.http?.public_url ?? "").replace(/\/$/, "")}/healthz`;
