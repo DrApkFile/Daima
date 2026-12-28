@@ -17,6 +17,7 @@ console.log("INFO", redact(await get(`/sprites/${name}`)).slice(0, 600));
 console.log("SERVICES", redact(await get(`/sprites/${name}/services`)));
 console.log("SVC LOG", (await get(`/sprites/${name}/services/http/logs`)).slice(-1500));
 console.log("NODE", await exec("command -v node; node --version; command -v python3; python3 --version; ls -la /home/sprite/daima | head"));
+console.log("GATEWAY", (await exec("curl -s -m 10 http://sprite.internal/v1/gateway/list | head -c 3000")).replace(/"setup_url":"[^"]*"/g, '"setup_url":"<url>"').replace(/"manage_url":"[^"]*"/g, '"manage_url":"<url>"').slice(0, 3500));
 console.log("LOCAL HEALTH", await exec("curl -s -m 5 localhost:8080/healthz; echo; curl -s -m 5 localhost:8081/timeline.json | head -c 200"));
 const info = JSON.parse((await (await fetch(`${API}/sprites/${name}`, { headers: H })).text()));
 const url = `${(info.url ?? info.services?.http?.public_url ?? "").replace(/\/$/, "")}/healthz`;
