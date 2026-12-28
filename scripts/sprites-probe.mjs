@@ -16,7 +16,8 @@ for (const want of ["/v1/sprites/{name}/checkpoints", "/v1/sprites/{name}/keep-a
     console.log("OP", m.toUpperCase(), want, JSON.stringify(op.summary || ""), JSON.stringify(body || op.parameters || null).slice(0, 1500));
   }
 }
-const bare = token.replace(/^FlyV1\s+/, "");
+console.log(JSON.stringify({ c5: token.charCodeAt(5), c4: token.charCodeAt(4), idxFm2: token.indexOf("fm2_"), idxFm1: token.indexOf("fm1"), hasSpace: /\s/.test(token) }));
+const bare = token.slice(token.indexOf("fm")).trim();
 console.log(JSON.stringify({ startsWithFlyV1Space: /^FlyV1\s/.test(token), bareFm2: bare.startsWith("fm2_"), commaParts: bare.split(",").length }));
 for (const [label, value] of [["as-is", token], ["Bearer as-is", `Bearer ${token}`], ["Bearer bare", `Bearer ${bare}`], ["FlyV1 bare", `FlyV1 ${bare}`]]) {
   const r = await fetch(`${API}/sprites`, { headers: { Authorization: value, "Sprites-Api-Version": "2026-12-01" } });
