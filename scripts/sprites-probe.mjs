@@ -23,7 +23,11 @@ for (const [label, value] of [["as-is", token], ["Bearer as-is", `Bearer ${token
   const r = await fetch(`${API}/sprites`, { headers: { Authorization: value, "Sprites-Api-Version": "2026-12-01" } });
   console.log("LIST", label, r.status, (await r.text()).slice(0, 300));
 }
-const orgs = await fetch(`${API}/organizations`, { headers: { Authorization: `Bearer ${token}`, "Sprites-Api-Version": "2026-12-01" } });
-console.log("ORGS", orgs.status, (await orgs.text()).slice(0, 300));
+for (const [label, value] of [["FlyV1 bare", `FlyV1 ${bare}`], ["Bearer bare", `Bearer ${bare}`]]) {
+  for (const path of ["/organizations", "/tokens/self", `/sprites?org=${encodeURIComponent(org)}`, `/organizations/${encodeURIComponent(org)}`]) {
+    const r = await fetch(`${API}${path}`, { headers: { Authorization: value, "Sprites-Api-Version": "2026-12-01" } });
+    console.log("TRY", label, path.replace(org, "<org>"), r.status, (await r.text()).replaceAll(org, "<org>").slice(0, 300));
+  }
+}
 const conn = await fetch(`${API}/connectors`, { headers: H }).catch((e) => ({ status: String(e) }));
 console.log("CONNECTORS", conn.status, typeof conn.text === "function" ? (await conn.text()).slice(0, 800) : "");
