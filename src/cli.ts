@@ -37,9 +37,25 @@ async function setup(): Promise<void> {
   if (process.env.DAIMA_FRESH === "1") await api.deleteSprite(sprite);
   const secret = randomBytes(24).toString("base64url");
   console.log(`Making Sprite ${sprite}`);
-  await api.createSprite(sprite).catch((e: Error) => {
-    if (!/exist|409|taken/i.test(e.message)) throw e;
-  });
+  // A Sprite that is still being deleted can't be reused for a moment: retry the create until it is gone.
+  for (let i = 0; ; i++) {
+    try {
+      await api.createSprite(sprite);
+      break;
+    } catch (e) {
+      const msg = (e as Error).message;
+      const exists = /exist|already|taken/i.test(msg) && !/delet/i.test(msg);
+      if (exists && process.env.DAIMA_FRESH !== "1") break;
+      if (i >= 30) throw e;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+  // Make sure the Sprite we write to is not one on its way out.
+  for (let i = 0; i < 30; i++) {
+    const s = (await api.getSprite(sprite).catch(() => ({}))) as { status?: string; deleted_at?: string | null };
+    if (s.status && !/delet/i.test(s.status) && !s.deleted_at) break;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
   const warden = await readFile(new URL("./warden/main.js", import.meta.url));
   await api.writeFile(sprite, "/home/sprite/daima/warden.js", warden, "0644");
   // The secret lives in a file only the sprite user can read, never in the service definition.
