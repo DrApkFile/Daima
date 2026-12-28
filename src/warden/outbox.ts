@@ -2,6 +2,7 @@
 // Box upload goes through the Sprites Box connector (added once the connector is linked).
 import { cp, mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { boxGateway, uploadResultsToBox } from "./box.js";
 
 export function notifier(env: NodeJS.ProcessEnv): (message: string) => Promise<void> {
   const hook = env.DISCORD_WEBHOOK_URL;
@@ -17,6 +18,8 @@ export function publisher(_env: NodeJS.ProcessEnv, home: string): (resultsDir: s
     const dest = join(home, "outbox", new Date().toISOString().replace(/[:.]/g, "-"));
     await mkdir(dest, { recursive: true });
     await cp(resultsDir, dest, { recursive: true });
-    return dest;
+    const gw = await boxGateway();
+    if (!gw) return dest;
+    return uploadResultsToBox(gw, resultsDir, new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"));
   };
 }
