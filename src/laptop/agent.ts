@@ -3,7 +3,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { changed, scan, type Manifest } from "../manifest.js";
+import { changed, scan, sha256, type FileEntry, type Manifest } from "../manifest.js";
 import { FencedError, type WardenClient } from "./client.js";
 
 export interface AgentOptions {
@@ -78,10 +78,16 @@ export class LaptopAgent {
         const todo = changed(this.uploaded, now);
         if (todo.length === 0) return;
         const seq = this.seq + 1;
-        for (const f of todo) await this.o.client.stage(this.epoch, seq, f.path, await readFile(join(this.o.workspace, f.path)));
-        await this.o.client.commit(this.epoch, seq, todo.map((f) => ({ path: f.path, sha256: f.sha256 })));
+        // Hash the exact bytes we send: the job may rewrite a file between the scan and the upload.
+        const sent: FileEntry[] = [];
+        for (const f of todo) {
+          const buf = await readFile(join(this.o.workspace, f.path));
+          await this.o.client.stage(this.epoch, seq, f.path, buf);
+          sent.push({ path: f.path, sha256: sha256(buf), size: buf.length });
+        }
+        await this.o.client.commit(this.epoch, seq, sent.map((f) => ({ path: f.path, sha256: f.sha256 })));
         this.seq = seq;
-        this.uploaded = { ...this.uploaded, ...Object.fromEntries(todo.map((f) => [f.path, f])) };
+        this.uploaded = { ...this.uploaded, ...Object.fromEntries(sent.map((f) => [f.path, f])) };
         this.log(`checkpoint ${seq}: ${todo.length} file(s) saved on the Sprite`);
       } catch (e) {
         if (e instanceof FencedError) return this.fenced(e);

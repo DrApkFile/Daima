@@ -4,8 +4,11 @@ It does what any long job needs to survive a power cut with Daima:
   - saves a checkpoint every few steps, atomically (write a temp file, then rename),
   - resumes from that checkpoint when DAIMA_RESUME=1,
   - is deterministic, so a run that was interrupted and moved must end with exactly the same weights.
+
+It uses only + - * / (no math.exp), because those give the same bits on every machine, while maths
+libraries can differ in the last digit between a laptop and a Sprite.
 """
-import json, math, os, random, signal, sys, time
+import json, os, random, signal, sys, time
 
 STEPS = int(os.environ.get("TRAIN_STEPS", "3000"))
 SLEEP = float(os.environ.get("TRAIN_SLEEP", "0.01"))
@@ -61,7 +64,7 @@ def main():
         g = [0.0, 0.0, 0.0]
         for x1, x2, y in batch:
             z = w[0] * x1 + w[1] * x2 + w[2]
-            p = 1 / (1 + math.exp(-max(-30, min(30, z))))
+            p = 0.5 + 0.5 * z / (1 + abs(z))  # a smooth squashing function made of exact operations
             for i, xi in enumerate((x1, x2, 1.0)):
                 g[i] += (p - y) * xi / len(batch)
         w = [wi - lr * gi for wi, gi in zip(w, g)]
