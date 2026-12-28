@@ -8,7 +8,7 @@
 
 ## The problem
 
-In Lagos the power cuts out with no warning. Nigeria's national grid collapsed 12 times in 2024. When it goes, the laptop dies, and the four-hour training run, the long scrape or the overnight test dies with it. You start again from zero, or from whatever you remembered to save.
+In Lagos the power cuts out with no warning. Nigeria's national grid collapsed 12 times in 2024 ([ThisDay](https://www.thisdaylive.com/2024/12/12/national-power-grid-collapses-again-12th-time-this-year-alone/)). When it goes, the laptop dies, and the four-hour training run, the long scrape or the overnight test dies with it. You start again from zero, or from whatever you remembered to save.
 
 ## What Daima does
 
