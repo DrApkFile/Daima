@@ -16,7 +16,7 @@ const env = { ...process.env, TRAIN_STEPS: "1500", TRAIN_SLEEP: "0.05", TRAIN_CK
 const cli = `${process.cwd()}/dist/cli.js`;
 
 log("setting up the Sprite");
-sh("node", [cli, "setup"], { cwd: work, env });
+console.log(sh("node", [cli, "setup"], { cwd: work, env }));
 log("starting the job on the 'laptop' (this runner)");
 const laptop = spawnSync("bash", ["-c", `node ${cli} run -- python3 train.py & echo $! > daima.pid; sleep 45; kill -9 $(cat daima.pid); pkill -9 -f train.py || true`], { cwd: work, env, stdio: "inherit" });
 log(`power cut: laptop job and heartbeats killed (${laptop.status})`);
