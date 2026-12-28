@@ -1,0 +1,25 @@
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "sprites"
+        required: true
+        default: sprites
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/sprites-probe.mjs
+        if: inputs.task == 'sprites'
+        env:
+          SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
+          SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
+          SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
