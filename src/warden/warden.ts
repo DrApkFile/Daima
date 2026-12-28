@@ -30,6 +30,23 @@ export interface TimelineEntry {
 
 interface JobSpec {
   readonly command: readonly string[];
+  /** Settings the job needs, sent by the laptop so the Sprite runs the same job (e.g. TRAIN_STEPS). */
+  readonly env?: Readonly<Record<string, string>>;
+}
+
+/** Only plain upper-case names, never Daima's own or ones that change how programs load. */
+export function cleanEnv(raw: unknown): Record<string, string> | null {
+  if (raw === undefined) return {};
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const out: Record<string, string> = {};
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > 50) return null;
+  for (const [k, v] of entries) {
+    if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(k) || /^(DAIMA_|LD_|NODE_OPTIONS$|PATH$|HOME$|PYTHONPATH$|PYTHONSTARTUP$)/.test(k)) return null;
+    if (typeof v !== "string" || v.length > 2000) return null;
+    out[k] = v;
+  }
+  return out;
 }
 
 const MAX_BODY = 95 * 1024 * 1024;
@@ -157,7 +174,7 @@ export class Warden {
     const out = await import("node:fs").then((fs) => fs.createWriteStream(join(this.o.home, "job.log"), { flags: "a" }));
     const child = spawn(cmd, args, {
       cwd: this.workspace,
-      env: { ...process.env, DAIMA_RESUME: resume ? "1" : "0", DAIMA_WHERE: "sprite", DAIMA_WORKSPACE: this.workspace },
+      env: { ...process.env, ...(this.spec.env ?? {}), DAIMA_RESUME: resume ? "1" : "0", DAIMA_WHERE: "sprite", DAIMA_WORKSPACE: this.workspace },
       stdio: ["ignore", "pipe", "pipe"],
     });
     child.stdout?.pipe(out);
@@ -205,12 +222,14 @@ export class Warden {
       if (req.method === "GET" && url.pathname === "/status") return send(200, this.status());
 
       if (req.method === "POST" && url.pathname === "/start") {
-        const body = (await readJson(req)) as { command?: unknown };
+        const body = (await readJson(req)) as { command?: unknown; env?: unknown };
         if (!Array.isArray(body.command) || body.command.length === 0 || !body.command.every((c) => typeof c === "string" && c.length < 1000)) {
           return send(400, { error: "command must be a non-empty list of strings" });
         }
+        const env = cleanEnv(body.env);
+        if (env === null) return send(400, { error: "env must be a small map of UPPER_CASE names to strings, without DAIMA_, LD_, PATH or HOME" });
         if (this.state.owner === "laptop" || this.state.owner === "sprite") return send(409, { error: "a job is already being watched", state: this.state });
-        this.spec = { command: body.command as string[] };
+        this.spec = { command: body.command as string[], env };
         await rm(this.workspace, { recursive: true, force: true });
         await mkdir(this.workspace, { recursive: true });
         await this.log("start", `Watching ${this.spec.command.join(" ")}`);

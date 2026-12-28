@@ -87,7 +87,9 @@ async function setup(): Promise<void> {
 
 async function run(cmd: string[], resume: boolean, epoch?: number): Promise<void> {
   const c = await load();
-  const agent = new LaptopAgent({ workspace: process.cwd(), command: cmd, client: client(c), resume, ...(epoch === undefined ? {} : { epoch }), log: (l) => console.error(`daima: ${l}`) });
+  // DAIMA_PASS_ENV=TRAIN_STEPS,BATCH lists the settings the job needs on the Sprite too.
+  const env = Object.fromEntries((process.env.DAIMA_PASS_ENV ?? "").split(",").map((k) => k.trim()).filter((k) => k && process.env[k] !== undefined).map((k) => [k, process.env[k]!]));
+  const agent = new LaptopAgent({ workspace: process.cwd(), command: cmd, client: client(c), resume, env, ...(epoch === undefined ? {} : { epoch }), log: (l) => console.error(`daima: ${l}`) });
   const end = await agent.run();
   if (end.kind === "finished") {
     console.error(`daima: job finished here with code ${end.code}`);

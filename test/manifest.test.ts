@@ -27,3 +27,9 @@ describe("scan and changed find what to upload", () => {
     expect(changed(second, second)).toEqual([]);
   });
 });
+
+import { cleanEnv } from "../src/warden/warden.js";
+describe("cleanEnv only carries plain job settings to the Sprite", () => {
+  it("accepts upper-case names with string values", () => expect(cleanEnv({ TRAIN_STEPS: "10" })).toEqual({ TRAIN_STEPS: "10" }));
+  it.each([{ DAIMA_SECRET: "x" }, { LD_PRELOAD: "x" }, { PATH: "/tmp" }, { lower: "x" }, { A: 1 }, ["A"]])("rejects %j", (e) => expect(cleanEnv(e)).toBeNull());
+});

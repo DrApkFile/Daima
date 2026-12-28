@@ -3,7 +3,7 @@ import type { Reply } from "../lease.js";
 import type { Manifest } from "../manifest.js";
 
 export interface WardenClient {
-  start(command: readonly string[]): Promise<Reply>;
+  start(command: readonly string[], env?: Readonly<Record<string, string>>): Promise<Reply>;
   beat(epoch: number): Promise<Reply>;
   stage(epoch: number, seq: number, path: string, body: Buffer): Promise<void>;
   commit(epoch: number, seq: number, files: readonly { path: string; sha256: string }[]): Promise<Reply>;
@@ -43,7 +43,7 @@ export function httpClient(baseUrl: string, secret: string, spritesToken: string
     return json;
   }
   return {
-    start: async (command) => reply(await req("POST", "/start", { command })),
+    start: async (command, env) => reply(await req("POST", "/start", { command, env: env ?? {} })),
     beat: async (epoch) => reply(await req("POST", "/beat", { epoch })),
     stage: async (epoch, seq, path, body) => {
       const res = await req("PUT", `/stage/${epoch}/${seq}/${path.split("/").map(encodeURIComponent).join("/")}`, undefined, body);

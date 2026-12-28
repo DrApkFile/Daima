@@ -15,6 +15,8 @@ export interface AgentOptions {
   readonly resume?: boolean;
   readonly epoch?: number;
   readonly log?: (line: string) => void;
+  /** Settings to run the job with, here and on the Sprite. */
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 export type AgentEnd =
@@ -39,7 +41,7 @@ export class LaptopAgent {
   /** Starts watching and runs the job. Resolves when it finishes on the laptop or the Sprite takes it. */
   async run(): Promise<AgentEnd> {
     if (this.o.epoch === undefined) {
-      const r = await this.o.client.start(this.o.command);
+      const r = await this.o.client.start(this.o.command, this.o.env);
       this.epoch = r.epoch;
     } else {
       this.epoch = this.o.epoch;
@@ -51,7 +53,7 @@ export class LaptopAgent {
     const ended = new Promise<AgentEnd>((r) => (this.resolveEnd = r));
     this.child = spawn(this.o.command[0]!, this.o.command.slice(1), {
       cwd: this.o.workspace,
-      env: { ...process.env, DAIMA_RESUME: this.o.resume ? "1" : "0", DAIMA_WHERE: "laptop", DAIMA_WORKSPACE: this.o.workspace },
+      env: { ...process.env, ...(this.o.env ?? {}), DAIMA_RESUME: this.o.resume ? "1" : "0", DAIMA_WHERE: "laptop", DAIMA_WORKSPACE: this.o.workspace },
       stdio: ["ignore", "inherit", "inherit"],
     });
     this.child.on("exit", (code) => void this.finished(code ?? 1));
