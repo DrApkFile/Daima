@@ -1,0 +1,21 @@
+{
+  "name": "daima",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "daima": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "esbuild src/cli.ts src/warden/main.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
