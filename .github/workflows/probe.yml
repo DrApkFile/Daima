@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "sprites | live | diag"
+        description: "sprites | live | diag | schema"
         required: true
         default: sprites
 permissions:
@@ -36,3 +36,5 @@ jobs:
         if: inputs.task == 'diag'
         env:
           SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
+      - run: node scripts/schema.mjs
+        if: inputs.task == 'schema'
