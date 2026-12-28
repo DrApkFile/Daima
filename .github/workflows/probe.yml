@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "sprites"
+        description: "sprites | live"
         required: true
         default: sprites
 permissions:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,4 +22,13 @@ jobs:
         env:
           SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
           SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
+          SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
+      - uses: actions/setup-python@v5
+        if: inputs.task == 'live'
+        with:
+          python-version: "3.12"
+      - run: npm ci && npm run build && node scripts/live-handover.mjs
+        if: inputs.task == 'live'
+        env:
+          SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
           SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
