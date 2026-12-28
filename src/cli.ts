@@ -34,26 +34,39 @@ async function setup(): Promise<void> {
   const org = await api.orgName().catch(() => (process.env.SPRITES_ORG ?? "").trim());
   if (!org) throw new Error("Could not tell which organization the token belongs to. Set SPRITES_ORG.");
   const sprite = `daima-${basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30)}`;
+  if (process.env.DAIMA_FRESH === "1") await api.deleteSprite(sprite);
   const secret = randomBytes(24).toString("base64url");
-  console.log(`Making Sprite ${sprite}…`);
+  console.log(`Making Sprite ${sprite}`);
   await api.createSprite(sprite).catch((e: Error) => {
-    if (!/exist|409/i.test(e.message)) throw e;
+    if (!/exist|409|taken/i.test(e.message)) throw e;
   });
   const warden = await readFile(new URL("./warden/main.js", import.meta.url));
   await api.writeFile(sprite, "/home/sprite/daima/warden.js", warden, "0644");
-  const node = await api.exec(sprite, ["/bin/sh", "-lc", "command -v node || (sudo apt-get update -qq && sudo apt-get install -y -qq nodejs >/dev/null && command -v node)"], 600_000);
-  if (!node.stdout.trim()) throw new Error(`Could not find or install Node on the Sprite: ${node.stderr.slice(0, 300)}`);
-  const env = `DAIMA_SECRET=${secret} DAIMA_HOME=/home/sprite/daima`;
-  await api.putService(sprite, "daima", 8080, ["/bin/sh", "-lc", `${env} PORT=8080 DAIMA_PAGE_PORT=8081 exec node /home/sprite/daima/warden.js`]);
-  // Idle timeout of a few minutes: long enough that a missed beat is noticed before the Sprite naps.
-  await api.update(sprite, { config: { idle_timeout_ms: 5 * 60 * 1000 } }).catch(() => undefined);
-  const info = await api.getSprite(sprite);
-  console.log(`Sprite info keys: ${Object.keys(info).join(", ")}`);
-  const url = `https://daima--${sprite}--default--${org}.sprites.app/`;
-  const config: Config = { sprite, url, pageUrl: `https://page--${sprite}--default--${org}.sprites.app/`, secret };
+  // The secret lives in a file only the sprite user can read, never in the service definition.
+  await api.writeFile(sprite, "/home/sprite/daima/env", `DAIMA_SECRET=${secret}\nDAIMA_HOME=/home/sprite/daima\nPORT=8080\n`, "0600");
+  const own = await api.exec(sprite, ["/bin/sh", "-c", "chown -R sprite:sprite /home/sprite/daima && chmod 600 /home/sprite/daima/env"], 60_000, "root");
+  if (own.exitStatus !== 0) throw new Error(`Could not set up the Daima folder on the Sprite: ${own.stderr.slice(0, 200)}`);
+  const node = await api.exec(sprite, ["/bin/sh", "-lc", "command -v node && command -v python3"], 60_000);
+  if (node.exitStatus !== 0) throw new Error("The Sprite has no node or python3");
+  await api.putService(sprite, "http", 8080, "set -a; . /home/sprite/daima/env; set +a; exec node /home/sprite/daima/warden.js");
+  // Stay up a few minutes after the last heartbeat, so a missed beat is noticed before the Sprite naps.
+  await api.update(sprite, { config: { idle_timeout_ms: 5 * 60 * 1000 } });
+  await api.makeUrlPublic(sprite);
+  const info = (await api.getSprite(sprite)) as { url?: string; services?: { http?: { public_url?: string } } };
+  const base = info.url ?? info.services?.http?.public_url ?? `https://http--${sprite}--default--${org}.sprites.app`;
+  const url = base.endsWith("/") ? base : `${base}/`;
+  const config: Config = { sprite, url, pageUrl: url, secret };
   await mkdir(join(process.cwd(), ".daima"), { recursive: true });
   await writeFile(CONFIG, JSON.stringify(config, null, 2), { mode: 0o600 });
-  console.log(`Ready. Sprite status: ${String(info.status ?? "unknown")}. Settings saved in .daima/config.json (keep it private).`);
+  for (let i = 0; i < 30; i++) {
+    const ok = await fetch(new URL("healthz", url), { signal: AbortSignal.timeout(10_000) }).then((r) => r.ok).catch(() => false);
+    if (ok) {
+      console.log(`Ready. Timeline page: ${url}`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("The warden did not answer on the Sprite's URL after a minute");
 }
 
 async function run(cmd: string[], resume: boolean, epoch?: number): Promise<void> {

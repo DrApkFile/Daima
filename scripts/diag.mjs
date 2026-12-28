@@ -3,6 +3,7 @@ const token = (process.env.SPRITES_TOKEN || "").trim();
 const API = "https://api.sprites.dev/v1";
 const H = { Authorization: `Bearer ${token}`, "Sprites-Api-Version": "2026-12-01" };
 const name = process.env.SPRITE || "daima-daima-live";
+// (SVC LOG below is the warden's own stderr; it never prints the secret.)
 const get = async (p) => { const r = await fetch(API + p, { headers: H }); return `${r.status} ${(await r.text()).slice(0, 1500)}`; };
 const exec = async (cmd) => {
   const r = await fetch(`${API}/sprites/${name}/exec`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ argv: ["/bin/sh", "-lc", cmd], timeout_ms: 60000, stream: false }) });
@@ -11,11 +12,13 @@ const exec = async (cmd) => {
 const list = JSON.parse((await (await fetch(`${API}/sprites`, { headers: H })).text()));
 const org = list.org?.name ?? list.name;
 console.log("SPRITES", JSON.stringify((list.sprites || []).map((s) => s.name)));
-console.log("INFO", (await get(`/sprites/${name}`)).replaceAll(org, "<org>"));
-console.log("SERVICES", await get(`/sprites/${name}/services`));
-console.log("SVC LOG", await get(`/sprites/${name}/services/daima/logs`));
+const redact = (t) => t.replaceAll(org, "<org>").replace(/DAIMA_SECRET=[^ "\\]+/g, "DAIMA_SECRET=<redacted>");
+console.log("INFO", redact(await get(`/sprites/${name}`)).slice(0, 600));
+console.log("SERVICES", redact(await get(`/sprites/${name}/services`)));
+console.log("SVC LOG", (await get(`/sprites/${name}/services/http/logs`)).slice(-1500));
 console.log("NODE", await exec("command -v node; node --version; command -v python3; python3 --version; ls -la /home/sprite/daima | head"));
 console.log("LOCAL HEALTH", await exec("curl -s -m 5 localhost:8080/healthz; echo; curl -s -m 5 localhost:8081/timeline.json | head -c 200"));
-const url = `https://daima--${name}--default--${org}.sprites.app/healthz`;
-const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) }).catch((e) => ({ status: String(e) }));
+const info = JSON.parse((await (await fetch(`${API}/sprites/${name}`, { headers: H })).text()));
+const url = `${(info.url ?? info.services?.http?.public_url ?? "").replace(/\/$/, "")}/healthz`;
+const r = await fetch(url, { signal: AbortSignal.timeout(20000) }).catch((e) => ({ status: String(e) }));
 console.log("PUBLIC HEALTH", r.status, typeof r.text === "function" ? (await r.text()).slice(0, 300) : "");

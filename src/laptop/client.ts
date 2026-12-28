@@ -23,7 +23,8 @@ export class FencedError extends Error {
 export function httpClient(baseUrl: string, secret: string, spritesToken: string | null, timeoutMs = 10_000): WardenClient {
   const headers = (extra: Record<string, string> = {}) => ({
     "x-daima-secret": secret,
-    ...(spritesToken ? { Authorization: `Bearer ${spritesToken}` } : {}),
+    // The Sprite URL is public (the warden checks its own secret), so the Sprites token stays on the laptop.
+    ...(spritesToken && process.env.DAIMA_PRIVATE_URL === "1" ? { Authorization: `Bearer ${spritesToken}` } : {}),
     ...extra,
   });
   async function req(method: string, path: string, body?: unknown, raw?: Buffer): Promise<Response> {

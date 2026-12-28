@@ -11,8 +11,10 @@ export interface SpritesApi {
   createSprite(name: string): Promise<void>;
   getSprite(name: string): Promise<{ url?: string; status?: string } & Record<string, unknown>>;
   writeFile(name: string, path: string, body: Buffer | string, mode?: string): Promise<void>;
-  exec(name: string, argv: readonly string[], timeoutMs?: number): Promise<{ exitStatus: number | null; stdout: string; stderr: string }>;
-  putService(name: string, service: string, port: number, argv: readonly string[]): Promise<void>;
+  exec(name: string, argv: readonly string[], timeoutMs?: number, user?: string): Promise<{ exitStatus: number | null; stdout: string; stderr: string }>;
+  putService(name: string, service: string, port: number, shell: string): Promise<void>;
+  deleteSprite(name: string): Promise<void>;
+  makeUrlPublic(name: string): Promise<void>;
   checkpoint(name: string): Promise<void>;
   update(name: string, body: unknown): Promise<void>;
   /** The organization the token belongs to, as the API names it (used in Sprite URLs). */
@@ -51,13 +53,18 @@ export function spritesApi(token: string, fetchImpl: typeof fetch = fetch): Spri
       const q = new URLSearchParams({ path, ...(mode ? { mode } : {}) });
       await call("PUT", `/sprites/${encodeURIComponent(name)}/fs/write?${q}`, undefined, body);
     },
-    exec: async (name, argv, timeoutMs = 120_000) => {
-      const lines = await stream(await call("POST", `/sprites/${encodeURIComponent(name)}/exec`, { argv, timeout_ms: timeoutMs, stream: false }));
+    exec: async (name, argv, timeoutMs = 120_000, user) => {
+      const lines = await stream(await call("POST", `/sprites/${encodeURIComponent(name)}/exec`, { argv, timeout_ms: timeoutMs, stream: false, ...(user ? { user } : {}) }));
       const last = (lines.reverse().find((l) => l.type === "exec" || "exit_status" in l) ?? {}) as { exit_status?: number; stdout?: string; stderr?: string };
       return { exitStatus: last.exit_status ?? null, stdout: last.stdout ?? "", stderr: last.stderr ?? "" };
     },
-    putService: async (name, service, port, argv) =>
-      void (await call("PUT", `/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(service)}`, { endpoint: { port, protocol: "http" }, process: { argv } })),
+    putService: async (name, service, port, shell) =>
+      void (await call("PUT", `/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(service)}`, { endpoint: { port, protocol: "http" }, process: { shell }, restart: "always", desired_state: "running" })),
+    deleteSprite: async (name) => {
+      const res = await fetchImpl(`${SPRITES_API}/sprites/${encodeURIComponent(name)}`, { method: "DELETE", headers: auth });
+      if (!res.ok && res.status !== 404) throw new SpritesError(res.status, `delete ${name}: ${res.status}`);
+    },
+    makeUrlPublic: async (name) => void (await call("PUT", `/sprites/${encodeURIComponent(name)}`, { url_settings: { auth: "public" } })),
     checkpoint: async (name) => void (await stream(await call("POST", `/sprites/${encodeURIComponent(name)}/checkpoint`, {}))),
     update: async (name, body) => void (await call("PUT", `/sprites/${encodeURIComponent(name)}`, body)),
     orgName: async () => {

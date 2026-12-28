@@ -12,7 +12,7 @@ const log = (m) => console.log(`[+${((Date.now() - t0) / 1000).toFixed(1)}s] ${m
 const work = process.env.WORK || "/tmp/daima-live";
 sh("rm", ["-rf", work]);
 sh("cp", ["-r", "examples/train", work]);
-const env = { ...process.env, TRAIN_STEPS: "1500", TRAIN_SLEEP: "0.05", TRAIN_CKPT_EVERY: "50" };
+const env = { ...process.env, TRAIN_STEPS: "1500", TRAIN_SLEEP: "0.05", TRAIN_CKPT_EVERY: "50", DAIMA_FRESH: "1" };
 const cli = `${process.cwd()}/dist/cli.js`;
 
 log("setting up the Sprite");

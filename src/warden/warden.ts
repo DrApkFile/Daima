@@ -198,6 +198,8 @@ export class Warden {
     };
     try {
       if (req.method === "GET" && url.pathname === "/healthz") return send(200, { ok: true });
+      // The read-only timeline page and its data are public; everything else needs the secret.
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/timeline.json" || url.pathname === "/progress.json")) return this.handlePublic(req, res);
       if (!this.authorised(req)) return send(401, { error: "unauthorised" });
 
       if (req.method === "GET" && url.pathname === "/status") return send(200, this.status());

@@ -17,6 +17,6 @@ const warden = new Warden({
   publish: publisher(process.env, home),
 });
 await warden.load();
-warden.listen(Number(process.env.PORT ?? 8080), Number(process.env.DAIMA_PAGE_PORT ?? 8081));
+warden.listen(Number(process.env.PORT ?? 8080), null);
 console.log("daima warden listening");
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => void warden.close().then(() => process.exit(0)));
