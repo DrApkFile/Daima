@@ -1,0 +1,31 @@
+name: video
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Record the live page and build the video
+        run: |
+          npm i --no-save playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu >/dev/null
+          node video/cards.mjs
+          node video/record.mjs
+          python3 video/build.py
+      - name: Keep the video on the video branch
+        run: |
+          git config user.name "DrApkFile"
+          git config user.email "DrApkFile@users.noreply.github.com"
+          cp video/daima-demo.mp4 /tmp/daima-demo.mp4
+          git fetch -q --depth 1 origin video || true
+          if git rev-parse -q --verify FETCH_HEAD >/dev/null; then git checkout -q -B video FETCH_HEAD; else git checkout -q --orphan video && git rm -rqf .; fi
+          cp /tmp/daima-demo.mp4 daima-demo.mp4
+          git add daima-demo.mp4 && git commit -qm "Demo video draft" && git push -q origin video
