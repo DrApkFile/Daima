@@ -1,8 +1,13 @@
 // The public page: the judge's "Pull the plug" demo first, then the numbers, then the real laptop's
 // timeline. Plain HTML and one small script (no template literals inside, so this file stays one string).
+import { RECORDED as R } from "./recorded.js";
+
+const s1 = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
+
 export function renderPage(): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daima: pull the plug, the job keeps going</title>
+<link rel="icon" href="data:,">
 <meta name="description" content="When the power goes, your running job moves to a Fly.io Sprite and finishes with the same answer.">
 <style>
 :root{--bg:#0b0e13;--card:#131922;--line:#243041;--mute:#8b97ab;--ink:#eef2f8;--amber:#f5b301;--green:#3ddc84;--red:#ff5d5d}
@@ -55,6 +60,16 @@ footer{margin-top:40px;color:var(--mute);font-size:13px}
 <h2>Every handover judges have triggered here</h2>
 <div class="stats" id="stats"><div class="stat"><b>–</b><span>loading</span></div></div>
 
+<h2>Handovers with a real remote laptop (recorded)</h2>
+<div class="stats">
+ <div class="stat"><b>${R.identical} / ${R.runs}</b><span>same answer as uninterrupted</span></div>
+ <div class="stat"><b>${s1(R.silenceMs.p50)}</b><span>last heartbeat to takeover, median (grace ${s1(R.takeoverAfterMs)})</span></div>
+ <div class="stat"><b>${s1(R.silenceMs.p95)}</b><span>last heartbeat to takeover, slowest of ${R.runs}</span></div>
+ <div class="stat"><b>${R.stepsRedoneMax ?? "–"}</b><span>most steps redone (of 1,200)</span></div>
+ <div class="stat"><b>${R.spriteSecondsP50 === null ? "–" : R.spriteSecondsP50 + " s"}</b><span>Sprite time per handover, median</span></div>
+</div>
+<p class="note">A GitHub Actions runner played the laptop, talking to this Sprite over the internet with the production 45-second grace period; the power was cut at ${R.runs} different moments. Source: ${R.file} (${R.when.slice(0, 10)}, commit ${R.commit}).</p>
+
 <h2>What just happened</h2>
 <ol id="tl"><li>Start a job to see each step here.</li></ol>
 
@@ -92,6 +107,7 @@ function draw(){
    $("verdict").style.display="block";$("verdict").className="verdict"+(ok?"":" bad");
    $("vHead").textContent=ok?"Same answer as an uninterrupted run ✓":(run.outcome==="handover"?"Finished, but the answer differs from the reference":"This run did not finish: "+(run.outcome||ph));
    $("vNums").innerHTML=run.outcome==="handover"?"<span><b>"+secs(run.takeoverDelayMs)+"</b>plug to takeover</span><span><b>"+(run.stepsRedone==null?"–":run.stepsRedone)+"</b>steps redone</span><span><b>"+(run.spriteSeconds==null?"–":run.spriteSeconds+" s")+"</b>on the Sprite</span><span><b>"+esc((run.sha256||"").slice(0,12))+"…</b>sha256 of the weights</span>":"";
+   if(run.outcome==="handover")$("lapWhat").textContent="Power was cut at step "+(run.stepAtCut==null?"?":run.stepAtCut)+". It never finished the job.";
    if(ph==="done"){$("sprWhat").textContent=run.outcome==="handover"?"Finished the job and went back to watching.":"";$("say").textContent=s.limits.cooldownLeftMs>0?"You can run it again in a few seconds.":"Run it again: pull the plug at a different moment."}
   } else $("verdict").style.display="none";
   var tl=(s.timeline||[]).slice().reverse();

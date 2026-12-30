@@ -1,0 +1,175 @@
+{
+  "kind": "daima-live-handovers",
+  "when": "2026-12-30T02:35:11.867Z",
+  "manifest": {
+    "commit": "04db3a22e5e51a669dfba500c2d3761cada8f629",
+    "workflowRun": "DrApkFile/daima/actions/runs/52663969640",
+    "files": {
+      "dist/warden/main.js": "e4de799d222a7c4d94ad25302b5cb3e6e4490efb97aa314c05dae411b969f5cd",
+      "dist/cli.js": "e3a28d7421d21cbb003c7fdd4810aef924ce93d3ccad742ad027f8dfbec52c61",
+      "dist/demo-laptop.js": "4a79447071be45aca21048fd29ada50a8ec29627d8b8f3aee3c419b9cb6aabf6",
+      "examples/train/train.py": "b6dec16e1a58c9e85e2819dfd6357182476c635566c7686d5d459e45d8734f94"
+    },
+    "laptop": "GitHub Actions runner (Linux, ubuntu26), talking to the Sprite's public URL over the internet",
+    "sprite": "daima-daima-live",
+    "job": {
+      "TRAIN_STEPS": "1200",
+      "TRAIN_SLEEP": "0.05",
+      "TRAIN_CKPT_EVERY": "50"
+    },
+    "takeoverAfterMs": 45000,
+    "heartbeatMs": 5000,
+    "syncMs": 10000,
+    "referenceSha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf"
+  },
+  "summary": {
+    "runs": 5,
+    "finished": 5,
+    "identical": 5,
+    "takeoverDelayMs": {
+      "p50": 43367,
+      "p95": 45946,
+      "max": 45946
+    },
+    "silenceMs": {
+      "p50": 46206,
+      "p95": 46810
+    },
+    "observedDelayMs": {
+      "p50": 43681,
+      "p95": 46229
+    },
+    "stepsRedone": {
+      "p50": 150,
+      "max": 200
+    },
+    "spriteSecondsPerHandover": {
+      "p50": 42.9,
+      "total": 204.5
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "cutAfterS": 18,
+      "stepAtCut": 300,
+      "checkpointAtCut": 2,
+      "ownerAfterCut": "sprite",
+      "takeoverAt": 1798598178573,
+      "lastBeatAt": 1798598132367,
+      "silenceMs": 46206,
+      "takeoverDelayMs": 43367,
+      "observedDelayMs": 43681,
+      "finalOwner": "done",
+      "spriteSeconds": 53,
+      "resumedFromStep": 150,
+      "stepsRedone": 150,
+      "sha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf",
+      "identical": true,
+      "wallSeconds": 117,
+      "publishedNote": "Results saved on the Sprite in outbox/<time>. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured \u2014 connection denies all sprites by default). (job ran 53s on the Sprite)"
+    },
+    {
+      "run": 2,
+      "cutAfterS": 31,
+      "stepAtCut": 600,
+      "checkpointAtCut": 4,
+      "ownerAfterCut": "sprite",
+      "takeoverAt": 1798598310624,
+      "lastBeatAt": 1798598263846,
+      "silenceMs": 46778,
+      "takeoverDelayMs": 45946,
+      "observedDelayMs": 46229,
+      "finalOwner": "done",
+      "spriteSeconds": 32.9,
+      "resumedFromStep": 550,
+      "stepsRedone": 50,
+      "sha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf",
+      "identical": true,
+      "wallSeconds": 112,
+      "publishedNote": "Results saved on the Sprite in outbox/<time>. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured \u2014 connection denies all sprites by default). (job ran 33s on the Sprite)"
+    },
+    {
+      "run": 3,
+      "cutAfterS": 24,
+      "stepAtCut": 450,
+      "checkpointAtCut": 3,
+      "ownerAfterCut": "sprite",
+      "takeoverAt": 1798598412665,
+      "lastBeatAt": 1798598365855,
+      "silenceMs": 46810,
+      "takeoverDelayMs": 43096,
+      "observedDelayMs": 43567,
+      "finalOwner": "done",
+      "spriteSeconds": 42.9,
+      "resumedFromStep": 350,
+      "stepsRedone": 100,
+      "sha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf",
+      "identical": true,
+      "wallSeconds": 112,
+      "publishedNote": "Results saved on the Sprite in outbox/<time>. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured \u2014 connection denies all sprites by default). (job ran 43s on the Sprite)"
+    },
+    {
+      "run": 4,
+      "cutAfterS": 38,
+      "stepAtCut": 750,
+      "checkpointAtCut": 4,
+      "ownerAfterCut": "sprite",
+      "takeoverAt": 1798598538710,
+      "lastBeatAt": 1798598492989,
+      "silenceMs": 45721,
+      "takeoverDelayMs": 42945,
+      "observedDelayMs": 43093,
+      "finalOwner": "done",
+      "spriteSeconds": 32.8,
+      "resumedFromStep": 550,
+      "stepsRedone": 200,
+      "sha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf",
+      "identical": true,
+      "wallSeconds": 116,
+      "publishedNote": "Results saved on the Sprite in outbox/<time>. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured \u2014 connection denies all sprites by default). (job ran 33s on the Sprite)"
+    },
+    {
+      "run": 5,
+      "cutAfterS": 27,
+      "stepAtCut": 500,
+      "checkpointAtCut": 3,
+      "ownerAfterCut": "sprite",
+      "takeoverAt": 1798598644754,
+      "lastBeatAt": 1798598598775,
+      "silenceMs": 45979,
+      "takeoverDelayMs": 44342,
+      "observedDelayMs": 44564,
+      "finalOwner": "done",
+      "spriteSeconds": 42.9,
+      "resumedFromStep": 350,
+      "stepsRedone": 150,
+      "sha256": "e3c2e64417fdef1ce4edb2a9f194992ba062925550c4aef824572112c8a309cf",
+      "identical": true,
+      "wallSeconds": 117,
+      "publishedNote": "Results saved on the Sprite in outbox/<time>. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured \u2014 connection denies all sprites by default). (job ran 43s on the Sprite)"
+    }
+  ],
+  "judgeDemo": {
+    "phase": "done",
+    "id": "2026-12-30T02:44:49.913Z",
+    "startedAt": 1798598689913,
+    "takeoverAfterMs": 8000,
+    "cutAt": 1798598695992,
+    "cutBy": "judge",
+    "stepAtCut": 80,
+    "checkpointAtCut": 4,
+    "takeoverAt": 1798598703187,
+    "lastBeatAt": 1798598695002,
+    "takeoverDelayMs": 7195,
+    "silenceMs": 8185,
+    "resumedFromStep": 60,
+    "stepsRedone": 20,
+    "outcome": "handover",
+    "finishedAt": 1798598728969,
+    "sha256": "5fa948dd98ff02cd3dbd25b9f780f4a18f928440ab507ca4840b85872f251bb8",
+    "referenceSha256": "5fa948dd98ff02cd3dbd25b9f780f4a18f928440ab507ca4840b85872f251bb8",
+    "identical": true,
+    "spriteSeconds": 25.8
+  }
+}

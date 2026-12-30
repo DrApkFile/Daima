@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "sprites | live | runs | diag | schema"
+        description: "sprites | live | runs | deploy | diag | schema"
         required: true
         default: sprites
       runs:
@@ -42,6 +42,11 @@ jobs:
           SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
           SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
           RUNS: ${{ inputs.runs }}
+      - run: npm ci && npm run build && node scripts/deploy.mjs
+        if: inputs.task == 'deploy'
+        env:
+          SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
+          SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
       - run: node scripts/diag.mjs
         if: inputs.task == 'diag'
         env:
