@@ -57,8 +57,11 @@ describe("judge demo", () => {
     expect(r.cutBy).toBe("judge");
     expect(r.identical).toBe(true);
     expect(r.sha256).toBe(r.referenceSha256);
-    expect(r.takeoverDelayMs!).toBeGreaterThanOrEqual(800);
-    expect(r.takeoverDelayMs!).toBeLessThan(3000);
+    // The grace period runs from the last heartbeat, which can come a little before the cut.
+    expect(r.silenceMs!).toBeGreaterThanOrEqual(800);
+    expect(r.silenceMs!).toBeLessThan(3000);
+    expect(r.takeoverDelayMs!).toBeGreaterThan(0);
+    expect(r.takeoverDelayMs!).toBeLessThanOrEqual(r.silenceMs!);
     expect(r.resumedFromStep!).toBeGreaterThan(0);
     expect(r.stepsRedone!).toBeLessThanOrEqual(20); // at most about one checkpoint interval plus one sync
     const sum = (await d.summary()) as { handovers: number; identical: number };
