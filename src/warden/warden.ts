@@ -2,9 +2,9 @@
 // watches for the laptop's heartbeat and, when it stops, runs the job itself from the last checkpoint.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { appendFile, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, readlink, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { decide, INITIAL, type Action, type Config, type Event, type LeaseState, type Reply } from "../lease.js";
 import { safePath, scan, sha256 } from "../manifest.js";
@@ -20,12 +20,50 @@ export interface WardenOptions {
   readonly notify?: (message: string) => Promise<void>;
   readonly publish?: (resultsDir: string) => Promise<string | null>;
   readonly tickMs?: number;
+  /** Public judge demo routes (/try/*, /runs.json), handled outside the secret check. */
+  readonly demo?: { handle(req: IncomingMessage, res: ServerResponse): Promise<void> } | null;
 }
 
 export interface TimelineEntry {
   readonly at: number;
   readonly kind: string;
   readonly detail: string;
+  /** What the public page shows instead of `detail`, when the detail may hold private text. */
+  readonly public?: string;
+}
+
+/** Program and script name only: other arguments may carry keys or paths, so they never go public. */
+export function publicCommand(argv: readonly string[]): string {
+  const prog = basename(argv[0] ?? "job");
+  const script = argv[1] && /^[\w./-]{1,80}\.(py|sh|js|mjs|ts|rb|r|jl|pl)$/i.test(argv[1]) ? ` ${basename(argv[1])}` : "";
+  const more = argv.length > (script ? 2 : 1) ? " …" : "";
+  return `${prog}${script}${more}`;
+}
+
+/** The job's environment: the warden's own, minus every Daima setting (the secret among them). */
+export function jobEnv(base: NodeJS.ProcessEnv, spec: Readonly<Record<string, string>>, extra: Record<string, string>): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(base)) if (!k.startsWith("DAIMA_")) out[k] = v;
+  return { ...out, ...spec, ...extra };
+}
+
+/** True when `full` resolves (through any symlinks in existing parents) to a place inside `root`. */
+export async function inside(root: string, full: string): Promise<boolean> {
+  const realRoot = await realpath(root);
+  let probe = full;
+  for (;;) {
+    const real = await realpath(probe).catch(() => null);
+    if (real !== null) return real === realRoot || real.startsWith(realRoot + sep);
+    const up = dirname(probe);
+    if (up === probe) return false;
+    probe = up;
+  }
+}
+
+interface Pending {
+  readonly epoch: number;
+  readonly seq: number;
+  readonly entries: readonly { path: string; sha256: string }[];
 }
 
 interface JobSpec {
@@ -59,6 +97,9 @@ export class Warden {
   private tickTimer: NodeJS.Timeout | null = null;
   private timeline: TimelineEntry[] = [];
   private queue: Promise<unknown> = Promise.resolve();
+  /** Commits whose files are verified and waiting to be applied inside the queue. */
+  private pending = new Map<string, Pending>();
+  private jobStartedAt: number | null = null;
   readonly workspace: string;
   private readonly staging: string;
   private readonly now: () => number;
@@ -84,6 +125,14 @@ export class Warden {
     } catch {
       /* none yet */
     }
+    // A commit that was being applied when the warden stopped is finished from its staged files.
+    const journal = await readFile(join(this.o.home, "commit-pending.json"), "utf8").then((t) => JSON.parse(t) as Pending).catch(() => null);
+    if (journal) {
+      await this.applyFiles(journal);
+      await this.log("checkpoint", `Checkpoint ${journal.seq} finished applying after a restart`);
+    }
+    // A job process left over from before the restart must die first: never two copies on the Sprite.
+    await this.killLeftover();
     // A Sprite that slept or restarted while it owned the job picks the job back up.
     if (this.state.owner === "sprite" && this.spec) await this.run([{ kind: "keep_awake" }, { kind: "start_job", resume: true, epoch: this.state.epoch }]);
   }
@@ -97,8 +146,10 @@ export class Warden {
     const next = this.queue.then(async () => {
       const step = decide(this.state, e, this.o.config);
       const changed = step.state !== this.state;
+      const epochMoved = step.state.epoch !== this.state.epoch;
       this.state = step.state;
       if (changed) await this.save();
+      if (epochMoved) await this.dropOldStaging();
       await this.run(step.actions);
       return step.reply;
     });
@@ -112,8 +163,8 @@ export class Warden {
     await rename(file + ".tmp", file);
   }
 
-  private async log(kind: string, detail: string): Promise<void> {
-    const entry = { at: this.now(), kind, detail };
+  private async log(kind: string, detail: string, pub?: string): Promise<void> {
+    const entry: TimelineEntry = pub === undefined ? { at: this.now(), kind, detail } : { at: this.now(), kind, detail, public: pub };
     this.timeline.push(entry);
     await appendFile(join(this.o.home, "timeline.jsonl"), JSON.stringify(entry) + "\n");
   }
@@ -137,19 +188,27 @@ export class Warden {
           break;
         case "notify":
           await this.log("notify", a.message);
-          await this.o.notify?.(a.message).catch((err: unknown) => this.log("notify_failed", String(err)));
+          await this.o.notify?.(a.message).catch((err: unknown) => this.log("notify_failed", String(err), "Notification failed (details private)"));
           break;
         case "publish_results": {
           const where = await this.o.publish?.(join(this.workspace, "results")).catch((err: unknown) => {
-            void this.log("publish_failed", String(err));
+            void this.log("publish_failed", String(err), "Publishing failed (details private); results kept on the Sprite");
             return null;
           });
-          await this.log("results", where ? `Results published: ${where}` : "Results kept on the Sprite");
+          const secs = this.jobStartedAt === null ? null : Math.round((this.now() - this.jobStartedAt) / 1000);
+          await this.log("results", (where ?? "Results kept on the Sprite") + (secs !== null && this.state.owner === "done" ? ` (job ran ${secs}s on the Sprite)` : ""));
           break;
         }
-        case "apply_commit":
+        case "apply_commit": {
+          // Applied here, inside the queue, so a takeover can never start the job on a half-copied workspace.
+          const p = this.pending.get(`${a.epoch}:${a.seq}`);
+          if (p) {
+            await writeFile(join(this.o.home, "commit-pending.json"), JSON.stringify(p));
+            await this.applyFiles(p);
+          }
           await this.log("checkpoint", `Checkpoint ${a.seq} from epoch ${a.epoch} saved on the Sprite`);
           break;
+        }
       }
     }
   }
@@ -170,22 +229,87 @@ export class Warden {
     if (!this.spec || this.child) return;
     const [cmd, ...args] = this.spec.command;
     if (!cmd) return;
-    await this.log("job_start", `${resume ? "Resuming" : "Starting"} ${this.spec.command.join(" ")} on the Sprite (epoch ${epoch})`);
+    const verb = resume ? `Resuming from checkpoint ${this.state.committedSeq}` : "Starting";
+    await this.log("job_start", `${verb}: ${this.spec.command.join(" ")} on the Sprite (epoch ${epoch})`, `${verb}: ${publicCommand(this.spec.command)} on the Sprite (epoch ${epoch})`);
     const out = await import("node:fs").then((fs) => fs.createWriteStream(join(this.o.home, "job.log"), { flags: "a" }));
     const child = spawn(cmd, args, {
       cwd: this.workspace,
-      env: { ...process.env, ...(this.spec.env ?? {}), DAIMA_RESUME: resume ? "1" : "0", DAIMA_WHERE: "sprite", DAIMA_WORKSPACE: this.workspace },
+      env: jobEnv(process.env, this.spec.env ?? {}, { DAIMA_RESUME: resume ? "1" : "0", DAIMA_WHERE: "sprite", DAIMA_WORKSPACE: this.workspace }),
       stdio: ["ignore", "pipe", "pipe"],
+      // Its own process group, so the whole job (and anything it starts) can be stopped together.
+      detached: true,
     });
     child.stdout?.pipe(out);
     child.stderr?.pipe(out);
     this.child = child;
+    this.jobStartedAt = this.now();
+    if (child.pid) await writeFile(join(this.o.home, "job.pid"), String(child.pid));
     child.on("exit", (code, signal) => {
       this.child = null;
+      void rm(join(this.o.home, "job.pid"), { force: true });
       if (signal === "SIGTERM" && this.state.owner !== "sprite") return; // stopped for a take-back
       void this.apply({ kind: "job_exited", code: code ?? 1, now: this.now() });
     });
-    child.on("error", (err) => void this.log("job_error", String(err)));
+    child.on("error", (err) => void this.log("job_error", String(err), "The job could not start (details private)"));
+  }
+
+  private killGroup(pid: number, signal: NodeJS.Signals): void {
+    try {
+      process.kill(-pid, signal);
+    } catch {
+      try {
+        process.kill(pid, signal);
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+
+  /** Kills a job process group recorded by an earlier warden, if it is still running in our workspace. */
+  private async killLeftover(): Promise<void> {
+    const pid = Number(await readFile(join(this.o.home, "job.pid"), "utf8").catch(() => ""));
+    if (!Number.isInteger(pid) || pid <= 1) return;
+    // Only if that pid really is a job in this workspace (pids get reused).
+    const cwd = await readlink(`/proc/${pid}/cwd`).catch(() => null);
+    const ws = await realpath(this.workspace).catch(() => this.workspace);
+    if (cwd !== null && (cwd === ws || cwd.startsWith(ws + sep))) {
+      this.killGroup(pid, "SIGKILL");
+      await this.log("job_stop", "Stopped a copy of the job left running from before the warden restarted");
+    }
+    await rm(join(this.o.home, "job.pid"), { force: true });
+  }
+
+  /** Copies a verified commit's staged files into the workspace, each by temp file and rename, then clears the journal. */
+  private async applyFiles(p: Pending): Promise<void> {
+    const dir = join(this.staging, String(p.epoch), String(p.seq));
+    for (const f of p.entries) {
+      const src = join(dir, f.path);
+      const dest = join(this.workspace, f.path);
+      const bytes = await readFile(src).catch(() => null);
+      if (bytes === null) continue; // already applied in an earlier, interrupted run
+      if (sha256(bytes) !== f.sha256) {
+        await this.log("refused", `Refused ${f.path}: its staged copy changed after it was checked`, "Refused a file whose staged copy changed after it was checked");
+        continue;
+      }
+      // Checked before any folder is made, so a symlink planted in the workspace can't redirect the write.
+      if (!(await inside(this.workspace, dest))) {
+        await this.log("refused", `Refused to write ${f.path}: it leads outside the workspace`, "Refused a file that leads outside the workspace");
+        continue;
+      }
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest + ".daima-tmp", bytes);
+      await rename(dest + ".daima-tmp", dest);
+    }
+    await rm(dir, { recursive: true, force: true });
+    await rm(join(this.o.home, "commit-pending.json"), { force: true });
+    this.pending.delete(`${p.epoch}:${p.seq}`);
+  }
+
+  /** Uploads from an epoch that lost the lease can never be committed: free their space. */
+  private async dropOldStaging(): Promise<void> {
+    for (const name of await readdir(this.staging).catch(() => [] as string[])) {
+      if (Number(name) < this.state.epoch) await rm(join(this.staging, name), { recursive: true, force: true });
+    }
   }
 
   private async stopJob(): Promise<void> {
@@ -193,8 +317,8 @@ export class Warden {
     if (!child) return;
     await this.log("job_stop", "Stopping the job on the Sprite so the laptop can take it back");
     const exited = new Promise<void>((r) => child.once("exit", () => r()));
-    child.kill("SIGTERM");
-    const timer = setTimeout(() => child.kill("SIGKILL"), 15_000);
+    if (child.pid) this.killGroup(child.pid, "SIGTERM");
+    const timer = setTimeout(() => child.pid && this.killGroup(child.pid, "SIGKILL"), 15_000);
     await exited;
     clearTimeout(timer);
   }
@@ -215,6 +339,7 @@ export class Warden {
     };
     try {
       if (req.method === "GET" && url.pathname === "/healthz") return send(200, { ok: true });
+      if (this.o.demo && (url.pathname.startsWith("/try/") || url.pathname === "/runs.json")) return this.o.demo.handle(req, res);
       // The read-only timeline page and its data are public; everything else needs the secret.
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/timeline.json" || url.pathname === "/progress.json")) return this.handlePublic(req, res);
       if (!this.authorised(req)) return send(401, { error: "unauthorised" });
@@ -232,7 +357,7 @@ export class Warden {
         this.spec = { command: body.command as string[], env };
         await rm(this.workspace, { recursive: true, force: true });
         await mkdir(this.workspace, { recursive: true });
-        await this.log("start", `Watching ${this.spec.command.join(" ")}`);
+        await this.log("start", `Watching ${this.spec.command.join(" ")}`, `Watching ${publicCommand(this.spec.command)}`);
         return send(200, await this.apply({ kind: "start", now: this.now() }));
       }
 
@@ -246,7 +371,13 @@ export class Warden {
         const [, , epochStr, seqStr, ...rest] = url.pathname.split("/");
         const epoch = Number(epochStr);
         const seq = Number(seqStr);
-        const path = safePath(decodeURIComponent(rest.join("/")));
+        let decoded = "";
+        try {
+          decoded = decodeURIComponent(rest.join("/"));
+        } catch {
+          return send(400, { error: "bad stage path" });
+        }
+        const path = safePath(decoded);
         if (!Number.isInteger(epoch) || !Number.isInteger(seq) || !path) return send(400, { error: "bad stage path" });
         if (epoch !== this.state.epoch) return send(409, { kind: "fenced", epoch: this.state.epoch, owner: this.state.owner });
         const body = await readBody(req);
@@ -274,14 +405,10 @@ export class Warden {
             if (got !== f.sha256) return send(422, { error: `staged ${f.path} is missing or does not match its hash` });
           }
         }
+        this.pending.set(`${epoch}:${seq}`, { epoch, seq, entries });
         const reply = await this.apply({ kind: "commit", epoch, seq });
-        if (reply?.kind === "ok" && this.state.committedSeq === seq) {
-          for (const f of entries) {
-            const dest = join(this.workspace, f.path);
-            await mkdir(dirname(dest), { recursive: true });
-            await copyFile(join(this.staging, String(epoch), String(seq), f.path), dest + ".daima-tmp");
-            await rename(dest + ".daima-tmp", dest);
-          }
+        if (this.pending.delete(`${epoch}:${seq}`)) {
+          // Not applied (fenced, or an old sequence): its staged files can never be used.
           await rm(join(this.staging, String(epoch), String(seq)), { recursive: true, force: true });
         }
         return send(reply?.kind === "fenced" ? 409 : 200, reply);
@@ -307,6 +434,7 @@ export class Warden {
         const p = safePath(url.searchParams.get("path") ?? "");
         if (!p) return send(400, { error: "bad path" });
         const full = join(this.workspace, p);
+        if (!(await inside(this.workspace, full))) return send(400, { error: "bad path" });
         const st = await stat(full).catch(() => null);
         if (!st?.isFile()) return send(404, { error: "no such file" });
         res.writeHead(200, { "content-type": "application/octet-stream", "content-length": String(st.size) });
@@ -325,7 +453,7 @@ export class Warden {
     } catch (err) {
       if (err instanceof BodyTooLarge) return send(413, { error: "body too large" });
       send(500, { error: "warden error" });
-      void this.log("warden_error", String(err));
+      void this.log("warden_error", String(err), "Warden error (details private)");
     }
   }
 
@@ -334,7 +462,7 @@ export class Warden {
     const url = new URL(req.url ?? "/", "http://page");
     if (url.pathname === "/timeline.json") {
       res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" });
-      res.end(JSON.stringify({ owner: this.state.owner, epoch: this.state.epoch, committedSeq: this.state.committedSeq, lastBeatAt: this.state.lastBeatAt, now: this.now(), timeline: this.timeline.slice(-80) }));
+      res.end(JSON.stringify({ owner: this.state.owner, epoch: this.state.epoch, committedSeq: this.state.committedSeq, lastBeatAt: this.state.lastBeatAt, now: this.now(), timeline: this.publicTimeline() }));
       return;
     }
     if (url.pathname === "/progress.json") {
@@ -345,6 +473,10 @@ export class Warden {
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(renderPage());
+  }
+
+  publicTimeline(): { at: number; kind: string; detail: string }[] {
+    return this.timeline.slice(-80).map((e) => ({ at: e.at, kind: e.kind, detail: e.public ?? e.detail }));
   }
 
   listen(port: number, publicPort: number | null): { api: Server; page: Server | null } {

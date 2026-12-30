@@ -12,6 +12,8 @@ export type Manifest = Readonly<Record<string, FileEntry>>;
 
 const SKIP = new Set([".git", "node_modules", "__pycache__", ".venv", ".daima"]);
 export const MAX_FILE_BYTES = 90 * 1024 * 1024;
+/** Files still being written (temp names used by atomic saves) are never shipped half-done. */
+export const IN_PROGRESS = /(\.tmp|\.part|\.daima-tmp|~)$/;
 
 /** Relative, forward-slash, no "..": the only paths that cross the wire. */
 export function safePath(p: string): string | null {
@@ -29,7 +31,7 @@ export async function scan(root: string): Promise<Manifest> {
       if (SKIP.has(ent.name)) continue;
       const full = join(dir, ent.name);
       if (ent.isDirectory()) await walk(full);
-      else if (ent.isFile()) {
+      else if (ent.isFile() && !IN_PROGRESS.test(ent.name)) {
         const st = await stat(full);
         if (st.size > MAX_FILE_BYTES) continue;
         const rel = relative(root, full).split(sep).join("/");

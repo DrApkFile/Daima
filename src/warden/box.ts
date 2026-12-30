@@ -6,14 +6,29 @@ import { join } from "node:path";
 
 interface GatewayList {
   connections?: { provider?: string; gateway_base_url?: string; usage_snippet?: string }[];
+  restricted?: { provider?: string; access_reason?: string }[];
+}
+
+export type BoxStatus = { readonly ok: true; readonly gateway: string } | { readonly ok: false; readonly reason: string };
+
+const isBox = (p?: string) => (p ?? "").toLowerCase() === "box";
+
+/** Whether this Sprite may use Box right now, and if not, why, in words the timeline can show. */
+export async function boxStatus(fetchImpl: typeof fetch = fetch, listUrl = "http://sprite.internal/v1/gateway/list"): Promise<BoxStatus> {
+  const res = await fetchImpl(listUrl).catch(() => null);
+  if (!res) return { ok: false, reason: "the Sprites connector gateway did not answer (not on a Sprite?)" };
+  if (!res.ok) return { ok: false, reason: `the Sprites connector gateway answered ${res.status}` };
+  const list = (await res.json().catch(() => ({}))) as GatewayList;
+  const box = list.connections?.find((c) => isBox(c.provider) && typeof c.gateway_base_url === "string");
+  if (box?.gateway_base_url) return { ok: true, gateway: box.gateway_base_url.replace(/\/$/, "") };
+  const restricted = list.restricted?.find((c) => isBox(c.provider));
+  if (restricted) return { ok: false, reason: `the Box connector is linked but this Sprite may not use it yet (${(restricted.access_reason ?? "restricted").slice(0, 120)})` };
+  return { ok: false, reason: "no Box connector is linked to this Sprite" };
 }
 
 export async function boxGateway(fetchImpl: typeof fetch = fetch, listUrl = "http://sprite.internal/v1/gateway/list"): Promise<string | null> {
-  const res = await fetchImpl(listUrl).catch(() => null);
-  if (!res?.ok) return null;
-  const list = (await res.json()) as GatewayList;
-  const box = list.connections?.find((c) => (c.provider ?? "").toLowerCase() === "box" && typeof c.gateway_base_url === "string");
-  return box?.gateway_base_url?.replace(/\/$/, "") ?? null;
+  const s = await boxStatus(fetchImpl, listUrl);
+  return s.ok ? s.gateway : null;
 }
 
 /** Makes (or finds) a folder named `name` at the root of the user's Box, returns its id. */

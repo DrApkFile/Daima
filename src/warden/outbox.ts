@@ -2,7 +2,7 @@
 // Box upload goes through the Sprites Box connector (added once the connector is linked).
 import { cp, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { boxGateway, uploadResultsToBox } from "./box.js";
+import { boxStatus, uploadResultsToBox } from "./box.js";
 
 export function notifier(env: NodeJS.ProcessEnv): (message: string) => Promise<void> {
   const hook = env.DISCORD_WEBHOOK_URL;
@@ -13,13 +13,21 @@ export function notifier(env: NodeJS.ProcessEnv): (message: string) => Promise<v
   };
 }
 
-export function publisher(_env: NodeJS.ProcessEnv, home: string): (resultsDir: string) => Promise<string | null> {
+/** Copies results to the outbox on the Sprite, then to Box if this Sprite may use it. Says which, and why not. */
+export function publisher(_env: NodeJS.ProcessEnv, home: string, f: typeof fetch = fetch, listUrl?: string): (resultsDir: string) => Promise<string | null> {
   return async (resultsDir) => {
-    const dest = join(home, "outbox", new Date().toISOString().replace(/[:.]/g, "-"));
+    const stamp = new Date().toISOString();
+    const dest = join(home, "outbox", stamp.replace(/[:.]/g, "-"));
     await mkdir(dest, { recursive: true });
     await cp(resultsDir, dest, { recursive: true });
-    const gw = await boxGateway();
-    if (!gw) return dest;
-    return uploadResultsToBox(gw, resultsDir, new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"));
+    const kept = `Results saved on the Sprite in outbox/${stamp.replace(/[:.]/g, "-")}`;
+    const box = await boxStatus(f, listUrl);
+    if (!box.ok) return `${kept}. Not sent to Box: ${box.reason}.`;
+    try {
+      const where = await uploadResultsToBox(box.gateway, resultsDir, stamp.slice(0, 16).replace(/[:T]/g, "-"), f);
+      return `${kept} and uploaded to ${where}`;
+    } catch (err) {
+      return `${kept}. Box upload failed: ${String((err as Error).message).slice(0, 120)}.`;
+    }
   };
 }
