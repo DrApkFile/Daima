@@ -5,8 +5,9 @@
 //   daima status           who has the job and how far it got
 //   daima pull             bring results (and checkpoints) back from the Sprite
 //   daima take-back -- CMD take the job back from the Sprite and finish it here
+//   daima helpers          copy the checkpoint helpers (daima_ckpt.py, daima-steps.sh) into this folder
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { download, LaptopAgent } from "./laptop/agent.js";
 import { httpClient } from "./laptop/client.js";
@@ -126,8 +127,16 @@ async function main(): Promise<void> {
       await download(client(c), process.cwd());
       return run(cmd, true, back.epoch);
     }
+    case "helpers": {
+      for (const f of ["daima_ckpt.py", "daima-steps.sh"]) {
+        await copyFile(new URL(`../helpers/${f}`, import.meta.url), join(process.cwd(), f));
+        console.log(`Added ${f}`);
+      }
+      console.log("Python: import daima_ckpt. Shell: . ./daima-steps.sh. See the top of each file.");
+      return;
+    }
     default:
-      console.log("daima setup | run -- CMD | status | pull | take-back -- CMD");
+      console.log("daima setup | run -- CMD | status | pull | take-back -- CMD | helpers");
   }
 }
 
