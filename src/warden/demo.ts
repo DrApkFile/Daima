@@ -4,10 +4,10 @@
 // and that Warden notices the silence and finishes the job. Limits keep a public button cheap.
 import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { appendFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse, Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
 import { sha256 } from "../manifest.js";
@@ -79,6 +79,8 @@ export class JudgeDemo {
   private reference: Promise<string | null> | null = null;
   private frozenTimeline: { at: number; kind: string; detail: string }[] = [];
   private finishing = false;
+  /** Set before the first await in start(), so two presses at once can't both start a run. */
+  private starting = false;
   private readonly now: () => number;
   private readonly cfg: Required<Omit<DemoOptions, "keepAwakeCommand" | "now">> & { keepAwakeCommand: readonly string[] | null };
 
@@ -113,13 +115,16 @@ export class JudgeDemo {
   async init(): Promise<void> {
     await mkdir(this.cfg.home, { recursive: true });
     const active = await readJson(join(this.cfg.home, "active.json"));
+    const runDir = await realpath(this.runDir).catch(() => null);
     for (const pid of [active?.laptopPid, Number(await readFile(join(this.spriteHome, "job.pid"), "utf8").catch(() => ""))]) {
-      if (typeof pid === "number" && Number.isInteger(pid) && pid > 1) {
-        try {
-          process.kill(-pid, "SIGKILL");
-        } catch {
-          /* gone */
-        }
+      if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 1 || runDir === null) continue;
+      // Only a process that is really working in the demo's run folder (pids get reused).
+      const cwd = await readlink(`/proc/${pid}/cwd`).catch(() => null);
+      if (cwd === null || !(cwd === runDir || cwd.startsWith(runDir + sep))) continue;
+      try {
+        process.kill(-pid, "SIGKILL");
+      } catch {
+        /* gone */
       }
     }
     await rm(join(this.cfg.home, "active.json"), { force: true });
@@ -175,12 +180,17 @@ export class JudgeDemo {
   }
 
   async start(): Promise<{ status: number; body: Record<string, unknown> }> {
-    if (this.busy() || this.finishing) return { status: 409, body: { error: "A run is already going. Watch this one; you can start the next when it ends." } };
+    if (this.busy() || this.finishing || this.starting) return { status: 409, body: { error: "A run is already going. Watch this one; you can start the next when it ends." } };
     const wait = this.lastEndedAt + this.cfg.cooldownMs - this.now();
     if (wait > 0) return { status: 429, body: { error: "Just finished one. Try again in a few seconds.", retryAfterMs: wait } };
-    if ((await this.runsToday()).length >= this.cfg.dailyCap) return { status: 429, body: { error: "Today's demo runs are used up (they run on a free Fly.io credit). The recorded runs below are real." } };
+    this.starting = true;
+    try {
+      if ((await this.runsToday()).length >= this.cfg.dailyCap) return { status: 429, body: { error: "Today's demo runs are used up (they run on a free Fly.io credit). The recorded runs below are real." } };
+      this.phase = "laptop";
+    } finally {
+      this.starting = false;
+    }
 
-    this.phase = "laptop";
     const id = new Date(this.now()).toISOString();
     this.rec = { id, startedAt: this.now(), takeoverAfterMs: this.cfg.takeoverAfterMs };
     this.frozenTimeline = [];
@@ -243,14 +253,12 @@ export class JudgeDemo {
 
   async plug(by: "judge" | "auto"): Promise<{ status: number; body: Record<string, unknown> }> {
     if (this.phase !== "laptop" || !this.rec) return { status: 409, body: { error: "There is no laptop running right now. Press Start first." } };
-    const child = this.laptop;
-    const s = this.inner?.status().state;
-    const p = await readJson(join(this.laptopDir, "progress.json"));
+    // Phase and cut time are set before anything waits, so a judge's press and the auto-plug can't both cut.
+    this.phase = "cut";
     this.rec.cutAt = this.now();
     this.rec.cutBy = by;
-    this.rec.stepAtCut = typeof p?.step === "number" ? p.step : null;
-    this.rec.checkpointAtCut = s?.committedSeq ?? 0;
-    this.phase = "cut";
+    this.rec.checkpointAtCut = this.inner?.status().state.committedSeq ?? 0;
+    const child = this.laptop;
     if (child?.pid) {
       try {
         process.kill(-child.pid, "SIGKILL"); // the light goes: agent, heartbeats and job die together, nothing tidied
@@ -258,6 +266,8 @@ export class JudgeDemo {
         child.kill("SIGKILL");
       }
     }
+    const p = await readJson(join(this.laptopDir, "progress.json"));
+    this.rec.stepAtCut = typeof p?.step === "number" ? p.step : null;
     return { status: 200, body: { ok: true } };
   }
 
@@ -308,11 +318,12 @@ export class JudgeDemo {
     }
     this.inner = null;
     this.server = null;
-    this.phase = outcome === "handover" || outcome === "finished_on_laptop" ? "done" : outcome === "timeout" ? "timeout" : "failed";
     await appendFile(join(this.cfg.home, "runs.jsonl"), JSON.stringify(rec) + "\n").catch(() => undefined);
     await rm(join(this.cfg.home, "active.json"), { force: true });
+    // The record is written before the run shows as ended, so the next start sees it in the daily count.
     this.lastEndedAt = this.now();
     this.finishing = false;
+    this.phase = outcome === "handover" || outcome === "finished_on_laptop" ? "done" : outcome === "timeout" ? "timeout" : "failed";
   }
 
   async state(): Promise<Record<string, unknown>> {

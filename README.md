@@ -57,8 +57,8 @@ Reproduce: `gh workflow run probe.yml -f task=runs -f runs=5` (needs the repo's 
 - **All-or-nothing checkpoints.** Files are staged, each is checked against the sha256 the laptop computed over the bytes it sent, then moved in by temp file and rename, inside the same queue that decides takeovers. A crash mid-move is finished from a journal on restart. Checkpoints only move forward.
 - **Same answer.** The demo job uses exact arithmetic so laptop and Sprite agree to the bit; the tests and the live runs compare final weights with an uninterrupted run.
 - **Nothing secret on the public page.** It shows the program name, never its arguments; the job never sees the warden's secret; paths can't escape the workspace, not even through a symlink.
-- **Reviewed by trying to break it.** [`docs/REVIEW.md`](docs/REVIEW.md) lists 16 attacks (double takeover, stale laptop, half-written checkpoint, laptop back mid-takeover, secret leakage, path traversal…), what each found, and the test that now guards it.
-- **CI runs the real thing locally** on every push: the real warden, the real laptop agent and real jobs, cut off mid-run (65 tests). Live runs on the real Sprite are a manual workflow so they don't spend the free credit on every push.
+- **Reviewed by trying to break it.** [`docs/REVIEW.md`](docs/REVIEW.md) lists 17 attacks (double takeover, stale laptop, half-written checkpoint, laptop back mid-takeover, secret leakage, path traversal…), what each found, and the test that now guards it.
+- **CI runs the real thing locally** on every push: the real warden, the real laptop agent and real jobs, cut off mid-run (66 tests). Live runs on the real Sprite are a manual workflow so they don't spend the free credit on every push.
 
 ## Use it on your own job
 

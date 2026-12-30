@@ -68,7 +68,9 @@ describe("judge demo", () => {
   it("allows one run at a time, refuses a plug with no laptop, and pulls the plug itself if nobody does", async () => {
     const d = await demo({ autoPlugMs: 1500 });
     expect((await d.plug("judge")).status).toBe(409);
-    expect((await d.start()).status).toBe(200);
+    // Two presses at the same moment: exactly one run starts.
+    const both = await Promise.all([d.start(), d.start()]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await d.start()).status).toBe(409);
     const s = await until(d, (x) => x.phase === "done" || x.phase === "failed" || x.phase === "timeout");
     expect(s.run).toMatchObject({ outcome: "handover", cutBy: "auto", identical: true });
@@ -87,6 +89,35 @@ describe("judge demo", () => {
     await until(capped, (x) => x.phase === "done");
     expect((await capped.start()).status).toBe(429);
   }, 60_000);
+
+  it("kills a run left over by a crashed warden, and only processes in its own run folder", async () => {
+    const first = await demo({ job: { steps: 100_000, sleep: 0.05, every: 50 } });
+    expect((await first.start()).status).toBe(200);
+    await until(first, (x) => (x.laptop.progress?.step ?? 0) > 0);
+    const home = (first as unknown as { cfg: { home: string } }).cfg.home;
+    const laptopPid = (first as unknown as { laptop: { pid: number } }).laptop.pid;
+    const bystander = (await import("node:child_process")).spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
+    // Point the record at an unrelated process too: it must survive.
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(join(home, "run", "sprite", "job.pid"), String(bystander.pid));
+    // The warden "crashes": a new demo object starts on the same folder.
+    (first as unknown as { timers: NodeJS.Timeout[] }).timers.forEach((t) => clearTimeout(t));
+    const second = new JudgeDemo({ home, jobDir: join(root, "examples/train"), laptopCommand: [process.execPath, join(root, "dist/demo-laptop.js")] });
+    await second.init();
+    await sleep(200);
+    const alive = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(alive(laptopPid)).toBe(false);
+    expect(alive(bystander.pid!)).toBe(true);
+    process.kill(-bystander.pid!, "SIGKILL");
+    await (first as unknown as { inner: { close(): Promise<void> } | null }).inner?.close();
+  }, 30_000);
 
   it("gives up after the run timeout and kills everything it started", async () => {
     const d = await demo({ runTimeoutMs: 1500, job: { steps: 100_000, sleep: 0.05, every: 50 } });
