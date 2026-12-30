@@ -51,6 +51,18 @@ Five handovers on the real Sprite, with a GitHub Actions runner as the laptop ta
 
 Reproduce: `gh workflow run probe.yml -f task=runs -f runs=5` (needs the repo's Sprites secret). Since the measured commit, only the public page and docs have changed (`git diff --stat 04db3a2 -- src` shows `page.ts` and `recorded.ts` only), so the file hashes in the run record differ from today's build for that reason alone.
 
+## Against the plain way
+
+The same five power cuts, set against what happens without Daima. Built from the run record by `scripts/baseline.mjs` into [`runs/baseline-2026-12-30.json`](runs/baseline-2026-12-30.json).
+
+| | Finished while the light was out | Steps done again (median of 1,200) | From the cut to a finished result (median) |
+|---|---|---|---|
+| **Daima** | **5 of 5** | **150** | **89 s** |
+| Checkpoints copied to the cloud, resumed by hand | 0 of 5 | 150 | only after the light returns |
+| Nothing (the usual case) | 0 of 5 | 500 | only after the light returns, then the whole job again |
+
+The two plain rows are not separate runs: with the laptop dead and nobody to resume the job, nothing runs until the light comes back, so their numbers follow from where each cut happened.
+
 ## Why it can be trusted
 
 - **Never two runners.** Every handover bumps an epoch number. Heartbeats, uploads, commits and take-backs from an older epoch are refused, and the laptop stops its job the moment it hears "fenced". On the Sprite the job runs in its own process group; if the warden itself crashes and restarts, it kills the old group before starting again. A fuzz test drives the lease through 2,000 random event sequences and checks that the laptop and the Sprite are never both allowed to run.

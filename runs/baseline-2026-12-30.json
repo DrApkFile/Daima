@@ -1,0 +1,108 @@
+{
+ "from": "runs/live-2026-12-30.json",
+ "summary": {
+  "runs": 5,
+  "finishedDuringOutage": {
+   "daima": 5,
+   "noDaima": 0,
+   "cloudCopyOnly": 0
+  },
+  "medianStepsRedone": {
+   "daima": 150,
+   "noDaima": 500,
+   "cloudCopyOnly": 150
+  },
+  "medianSecondsFromCutToFinished": {
+   "daima": 89,
+   "noDaima": "after the light returns",
+   "cloudCopyOnly": "after the light returns"
+  }
+ },
+ "runs": [
+  {
+   "run": 1,
+   "cutAtStep": 300,
+   "daima": {
+    "finishedDuringOutage": true,
+    "stepsRedone": 150,
+    "secondsFromCutToFinished": 99
+   },
+   "noDaima": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 300
+   },
+   "cloudCopyOnly": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 150
+   }
+  },
+  {
+   "run": 2,
+   "cutAtStep": 600,
+   "daima": {
+    "finishedDuringOutage": true,
+    "stepsRedone": 50,
+    "secondsFromCutToFinished": 80
+   },
+   "noDaima": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 600
+   },
+   "cloudCopyOnly": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 50
+   }
+  },
+  {
+   "run": 3,
+   "cutAtStep": 450,
+   "daima": {
+    "finishedDuringOutage": true,
+    "stepsRedone": 100,
+    "secondsFromCutToFinished": 90
+   },
+   "noDaima": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 450
+   },
+   "cloudCopyOnly": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 100
+   }
+  },
+  {
+   "run": 4,
+   "cutAtStep": 750,
+   "daima": {
+    "finishedDuringOutage": true,
+    "stepsRedone": 200,
+    "secondsFromCutToFinished": 79
+   },
+   "noDaima": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 750
+   },
+   "cloudCopyOnly": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 200
+   }
+  },
+  {
+   "run": 5,
+   "cutAtStep": 500,
+   "daima": {
+    "finishedDuringOutage": true,
+    "stepsRedone": 150,
+    "secondsFromCutToFinished": 89
+   },
+   "noDaima": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 500
+   },
+   "cloudCopyOnly": {
+    "finishedDuringOutage": false,
+    "stepsRedone": 150
+   }
+  }
+ ]
+}
