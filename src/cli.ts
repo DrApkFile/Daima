@@ -34,19 +34,26 @@ async function setup(): Promise<void> {
   // The token knows its own organization; SPRITES_ORG is only a fallback.
   const org = await api.orgName().catch(() => (process.env.SPRITES_ORG ?? "").trim());
   if (!org) throw new Error("Could not tell which organization the token belongs to. Set SPRITES_ORG.");
-  const sprite = `daima-${basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30)}`;
+  const sprite = (process.env.DAIMA_SPRITE ?? "").trim() || `daima-${basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30)}`;
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(sprite)) throw new Error(`Bad Sprite name ${sprite}`);
   if (process.env.DAIMA_FRESH === "1") await api.deleteSprite(sprite);
   const secret = randomBytes(24).toString("base64url");
-  console.log(`Making Sprite ${sprite}`);
-  // A Sprite that is still being deleted can't be reused for a moment: retry the create until it is gone.
+  // An existing Sprite is updated in place: same URL, same disk, nothing recreated.
+  let existed = false;
   for (let i = 0; ; i++) {
     try {
       await api.createSprite(sprite);
+      console.log(`Made Sprite ${sprite}`);
       break;
     } catch (e) {
       const msg = (e as Error).message;
       const exists = /exist|already|taken/i.test(msg) && !/delet/i.test(msg);
-      if (exists && process.env.DAIMA_FRESH !== "1") break;
+      if (exists && process.env.DAIMA_FRESH !== "1") {
+        existed = true;
+        console.log(`Updating Sprite ${sprite} in place`);
+        break;
+      }
+      // A Sprite that is still being deleted can't be reused for a moment: retry until it is gone.
       if (i >= 30) throw e;
       await new Promise((r) => setTimeout(r, 3000));
     }
@@ -57,17 +64,30 @@ async function setup(): Promise<void> {
     if (s.status && !/delet/i.test(s.status) && !s.deleted_at) break;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  const warden = await readFile(new URL("./warden/main.js", import.meta.url));
-  await api.writeFile(sprite, "/home/sprite/daima/warden.js", warden, "0644");
+  const home = "/home/sprite/daima";
+  await api.writeFile(sprite, `${home}/warden.js`, await readFile(new URL("./warden/main.js", import.meta.url)), "0644");
+  // The judge demo: its laptop process and the job it runs.
+  await api.writeFile(sprite, `${home}/demo-laptop.js`, await readFile(new URL("./demo-laptop.js", import.meta.url)), "0644");
+  await api.writeFile(sprite, `${home}/demo/job/train.py`, await readFile(new URL("../examples/train/train.py", import.meta.url)), "0644");
   // The secret lives in a file only the sprite user can read, never in the service definition.
-  await api.writeFile(sprite, "/home/sprite/daima/env", `DAIMA_SECRET=${secret}\nDAIMA_HOME=/home/sprite/daima\nPORT=8080\n`, "0600");
-  const own = await api.exec(sprite, ["/bin/sh", "-c", "chown -R sprite:sprite /home/sprite/daima && chmod 600 /home/sprite/daima/env"], 60_000, "root");
+  const takeover = Number(process.env.DAIMA_TAKEOVER_MS ?? 45_000);
+  const idle = 120_000;
+  const hook = (process.env.DISCORD_WEBHOOK_URL ?? "").trim();
+  const envFile = [`DAIMA_SECRET=${secret}`, `DAIMA_HOME=${home}`, "PORT=8080", `DAIMA_TAKEOVER_MS=${takeover}`, `DAIMA_IDLE_MS=${idle}`, ...(hook ? [`DISCORD_WEBHOOK_URL=${hook}`] : [])].join("\n") + "\n";
+  await api.writeFile(sprite, `${home}/env`, envFile, "0600");
+  const own = await api.exec(sprite, ["/bin/sh", "-c", `chown -R sprite:sprite ${home} && chmod 600 ${home}/env`], 60_000, "root");
   if (own.exitStatus !== 0) throw new Error(`Could not set up the Daima folder on the Sprite: ${own.stderr.slice(0, 200)}`);
   const node = await api.exec(sprite, ["/bin/sh", "-lc", "command -v node && command -v python3"], 60_000);
   if (node.exitStatus !== 0) throw new Error("The Sprite has no node or python3");
-  await api.putService(sprite, "http", 8080, "set -a; . /home/sprite/daima/env; set +a; exec node /home/sprite/daima/warden.js");
-  // Stay up a few minutes after the last heartbeat, so a missed beat is noticed before the Sprite naps.
-  await api.update(sprite, { config: { idle_timeout_ms: 5 * 60 * 1000 } });
+  const shell = `set -a; . ${home}/env; set +a; exec node ${home}/warden.js`;
+  if (existed) {
+    // Restart the warden so it loads the new code and secret.
+    await api.putService(sprite, "http", 8080, shell, "stopped");
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  await api.putService(sprite, "http", 8080, shell, "running");
+  // After a power cut nothing talks to the Sprite: it must stay up past the takeover window, then nap.
+  await api.update(sprite, { config: { idle_timeout_ms: idle } });
   await api.makeUrlPublic(sprite);
   const info = (await api.getSprite(sprite)) as { url?: string; services?: { http?: { public_url?: string } } };
   const base = info.url ?? info.services?.http?.public_url ?? `https://http--${sprite}--default--${org}.sprites.app`;
@@ -75,15 +95,16 @@ async function setup(): Promise<void> {
   const config: Config = { sprite, url, pageUrl: url, secret };
   await mkdir(join(process.cwd(), ".daima"), { recursive: true });
   await writeFile(CONFIG, JSON.stringify(config, null, 2), { mode: 0o600 });
-  for (let i = 0; i < 30; i++) {
-    const ok = await fetch(new URL("healthz", url), { signal: AbortSignal.timeout(10_000) }).then((r) => r.ok).catch(() => false);
+  // Ready only when the warden answers with the new secret (the old process would refuse it).
+  for (let i = 0; i < 45; i++) {
+    const ok = await fetch(new URL("status", url), { headers: { "x-daima-secret": secret }, signal: AbortSignal.timeout(10_000) }).then((r) => r.ok).catch(() => false);
     if (ok) {
-      console.log(`Ready. Timeline page: ${url}`);
+      console.log(`Ready. Page: ${url}`);
       return;
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error("The warden did not answer on the Sprite's URL after a minute");
+  throw new Error("The warden did not answer with the new secret on the Sprite's URL after 90 seconds");
 }
 
 async function run(cmd: string[], resume: boolean, epoch?: number): Promise<void> {

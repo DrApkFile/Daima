@@ -12,7 +12,7 @@ export interface SpritesApi {
   getSprite(name: string): Promise<{ url?: string; status?: string } & Record<string, unknown>>;
   writeFile(name: string, path: string, body: Buffer | string, mode?: string): Promise<void>;
   exec(name: string, argv: readonly string[], timeoutMs?: number, user?: string): Promise<{ exitStatus: number | null; stdout: string; stderr: string }>;
-  putService(name: string, service: string, port: number, shell: string): Promise<void>;
+  putService(name: string, service: string, port: number, shell: string, desiredState?: "running" | "stopped"): Promise<void>;
   deleteSprite(name: string): Promise<void>;
   makeUrlPublic(name: string): Promise<void>;
   checkpoint(name: string): Promise<void>;
@@ -58,8 +58,8 @@ export function spritesApi(token: string, fetchImpl: typeof fetch = fetch): Spri
       const last = (lines.reverse().find((l) => l.type === "exec" || "exit_status" in l) ?? {}) as { exit_status?: number; stdout?: string; stderr?: string };
       return { exitStatus: last.exit_status ?? null, stdout: last.stdout ?? "", stderr: last.stderr ?? "" };
     },
-    putService: async (name, service, port, shell) =>
-      void (await call("PUT", `/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(service)}`, { endpoint: { port, protocol: "http" }, process: { shell }, restart: "always", desired_state: "running" })),
+    putService: async (name, service, port, shell, desiredState = "running") =>
+      void (await call("PUT", `/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(service)}`, { endpoint: { port, protocol: "http" }, process: { shell }, restart: "always", desired_state: desiredState })),
     deleteSprite: async (name) => {
       const res = await fetchImpl(`${SPRITES_API}/sprites/${encodeURIComponent(name)}`, { method: "DELETE", headers: auth });
       if (!res.ok && res.status !== 404) throw new SpritesError(res.status, `delete ${name}: ${res.status}`);

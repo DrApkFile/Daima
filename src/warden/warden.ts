@@ -17,6 +17,8 @@ export interface WardenOptions {
   readonly now?: () => number;
   /** Command used to hold the Sprite awake while it runs the job; null where there is no Sprite (tests). */
   readonly keepAwakeCommand?: readonly string[] | null;
+  /** How often to renew the keep-awake lease while the job runs (the command's own duration must be longer). */
+  readonly keepAwakeRenewMs?: number;
   readonly notify?: (message: string) => Promise<void>;
   readonly publish?: (resultsDir: string) => Promise<string | null>;
   readonly tickMs?: number;
@@ -221,7 +223,7 @@ export class Warden {
       p.on("error", (err) => void this.log("awake_failed", String(err)));
     };
     renew();
-    this.awakeTimer = setInterval(renew, 10 * 60 * 1000);
+    this.awakeTimer = setInterval(renew, this.o.keepAwakeRenewMs ?? 60_000);
     void this.log("awake", "Holding the Sprite awake while it runs the job");
   }
 
@@ -479,9 +481,9 @@ export class Warden {
     return this.timeline.slice(-80).map((e) => ({ at: e.at, kind: e.kind, detail: e.public ?? e.detail }));
   }
 
-  listen(port: number, publicPort: number | null): { api: Server; page: Server | null } {
-    const api = createServer((req, res) => void this.handle(req, res)).listen(port);
-    const page = publicPort === null ? null : createServer((req, res) => void this.handlePublic(req, res)).listen(publicPort);
+  listen(port: number, publicPort: number | null, host?: string): { api: Server; page: Server | null } {
+    const api = createServer((req, res) => void this.handle(req, res)).listen(port, host);
+    const page = publicPort === null ? null : createServer((req, res) => void this.handlePublic(req, res)).listen(publicPort, host);
     this.tickTimer = setInterval(() => void this.apply({ kind: "tick", now: this.now() }), this.o.tickMs ?? 2000);
     return { api, page };
   }

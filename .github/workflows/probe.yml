@@ -3,9 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "sprites | live | diag | schema"
+        description: "sprites | live | runs | diag | schema"
         required: true
         default: sprites
+      runs:
+        description: "how many handovers for task=runs"
+        required: false
+        default: "5"
 permissions:
   contents: read
 jobs:
@@ -24,7 +28,7 @@ jobs:
           SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
           SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
       - uses: actions/setup-python@v5
-        if: inputs.task == 'live'
+        if: inputs.task == 'live' || inputs.task == 'runs'
         with:
           python-version: "3.12"
       - run: npm ci && npm run build && node scripts/live-handover.mjs
@@ -32,6 +36,12 @@ jobs:
         env:
           SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
           SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
+      - run: npm ci && npm run build && node scripts/live-runs.mjs
+        if: inputs.task == 'runs'
+        env:
+          SPRITES_TOKEN: ${{ secrets.SPRITES_TOKEN }}
+          SPRITES_ORG: ${{ secrets.SPRITES_ORG }}
+          RUNS: ${{ inputs.runs }}
       - run: node scripts/diag.mjs
         if: inputs.task == 'diag'
         env:
