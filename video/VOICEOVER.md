@@ -10,6 +10,6 @@ It finishes, and it checks its answer against a run that was never interrupted. 
 
 If my laptop wakes up late and tries to carry on, it gets fenced out and stops its own copy. There's never two of the same job running. I tested that against two thousand random orders of events.
 
-I ran five real power cuts from a remote machine to the Sprite. Five out of five finished with the same answer, and the Sprite took over within two seconds of the grace period. And when the job is done, the Sprite goes back to sleep, so I only pay while it's working.
+I ran five real power cuts from a remote machine to the Sprite. Five out of five finished with the same answer, and the Sprite took over within two seconds of the grace period. Without Daima, none of those five would finish until the light came back, and most jobs would start again from zero. And when the job is done, the Sprite goes back to sleep, so I only pay while it's working.
 
 Daima. When the light goes, the job keeps going. Try it yourself: the link is right here.
