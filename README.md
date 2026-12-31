@@ -101,7 +101,7 @@ Commands: `daima setup | run -- CMD | status | pull | take-back -- CMD | helpers
 | Keep-awake lease (`sprite-env keep-awake`) | Held only while the Sprite runs your job, renewed every minute |
 | Connectors (Box) | Results go to your Box folder without a Box token on the Sprite |
 
-**Box status:** the code path is built and tested against a fake gateway, and the live Sprite asks the gateway on every finished job. Today the gateway answers that the Box connector "denies all sprites by default" (no access policy), so results stay in the Sprite's outbox and the timeline says exactly that. Granting this Sprite access is a setting in Fly's dashboard.
+**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
 
 ## Limits
 
