@@ -7,7 +7,9 @@ const name = process.env.SPRITE || "daima-daima-live";
 const get = async (p) => { const r = await fetch(API + p, { headers: H }); return `${r.status} ${(await r.text()).slice(0, 1500)}`; };
 const exec = async (cmd) => {
   const r = await fetch(`${API}/sprites/${name}/exec`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ argv: ["/bin/sh", "-lc", cmd], timeout_ms: 60000, stream: false }) });
-  return `${r.status} ${(await r.text()).slice(0, 2000)}`;
+  const t = await r.text();
+  const outs = t.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && (x.stdout || x.stderr || "exit_status" in x));
+  return `${r.status} ${outs.map((x) => (x.stdout ?? "") + (x.stderr ?? "")).join("").slice(0, 2500) || t.slice(-1500)}`;
 };
 const list = JSON.parse((await (await fetch(`${API}/sprites`, { headers: H })).text()));
 const org = list.org?.name ?? list.name;
