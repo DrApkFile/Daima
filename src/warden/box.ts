@@ -53,7 +53,8 @@ export async function uploadResultsToBox(gw: string, dir: string, runName: strin
     const form = new FormData();
     form.append("attributes", JSON.stringify({ name, parent: { id: folderId } }));
     form.append("file", new Blob([await readFile(join(dir, name))]), name);
-    const up = await f(`${gw}/2.0/files/content`, { method: "POST", body: form });
+    // The connector sends uploads to Box's upload host under /upload (its own usage note shows this path).
+    const up = await f(`${gw}/upload/files/content`, { method: "POST", body: form });
     if (!up.ok) throw new Error(`Box upload ${name}: ${up.status}`);
   }
   return `Box: Daima/${runName}`;

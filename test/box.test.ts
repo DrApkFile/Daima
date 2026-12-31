@@ -30,7 +30,7 @@ describe("Box results", () => {
       return new Response("{}", { status: 201 });
     }) as typeof fetch;
     expect(await uploadResultsToBox("http://g/box", dir, "run-1", f)).toBe("Box: Daima/run-1");
-    expect(calls.map((c) => c.url)).toEqual(["http://g/box/2.0/folders", "http://g/box/2.0/folders", "http://g/box/2.0/files/content", "http://g/box/2.0/files/content"]);
+    expect(calls.map((c) => c.url)).toEqual(["http://g/box/2.0/folders", "http://g/box/2.0/folders", "http://g/box/upload/files/content", "http://g/box/upload/files/content"]);
     expect(calls.every((c) => c.auth === null)).toBe(true);
   });
 });
