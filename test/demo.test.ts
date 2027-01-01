@@ -70,7 +70,8 @@ describe("judge demo", () => {
 
   it("sends a finished run's results on (to Box on the live page) and shows where they went", async () => {
     const sent: string[] = [];
-    const d = await demo({ publish: async (dir) => { sent.push(dir); return "Results saved on the Sprite and uploaded to Box: Daima demo runs/test"; } });
+    // A slow upload, like Box over the network: the page must still show where the results went.
+    const d = await demo({ publish: async (dir) => { sent.push(dir); await sleep(2500); return "Results saved on the Sprite and uploaded to Box: Daima demo runs/test"; } });
     expect((await d.start()).status).toBe(200);
     await until(d, (s) => (s.sprite.committedSeq ?? 0) >= 2);
     expect((await d.plug("judge")).status).toBe(200);

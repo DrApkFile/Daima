@@ -308,6 +308,13 @@ export class JudgeDemo {
       }
     }
     if (this.inner) {
+      // The lease says "done" before the warden has run its finishing actions (save results, send them to Box,
+      // release the keep-awake). Wait for the results line so the page shows where the results went.
+      if ((outcome === "handover" || outcome === "finished_on_laptop") && this.cfg.publish) {
+        const until = this.now() + 30_000;
+        while (this.now() < until && !this.inner.publicTimeline().some((e) => e.kind === "results")) await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 300));
+      }
       this.frozenTimeline = this.inner.publicTimeline();
       if (outcome === "handover" || outcome === "finished_on_laptop") {
         const dir = outcome === "handover" ? this.inner.workspace : this.laptopDir;
