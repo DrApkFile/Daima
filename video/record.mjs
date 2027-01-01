@@ -38,10 +38,11 @@ mark("plug");
 await page.click("#plug").catch(() => {});   // it also pulls itself after 15 s
 await page.waitForFunction(() => (document.querySelector("#sprWhat")?.textContent || "").length > 0 && document.querySelector("#sprStep")?.textContent !== "–", null, { timeout: 90000 });
 await pause(6000);
-mark("verdict");
-// The verdict box still shows the previous run's result until this run ends, so wait for this run's finish.
+// The verdict box still shows the previous run's result until this run ends, so wait for this run's finish
+// (the Sprite running the job stays in the "plug" scene), then start the verdict scene on the result itself.
 await page.waitForFunction(() => (document.querySelector("#sprWhat")?.textContent || "").includes("Finished"), null, { timeout: 150000 });
-await pause(1500);
+await pause(1200);
+mark("verdict");
 await scroll("#verdict", "center");
 await pause(5000);
 mark("box");
