@@ -14,7 +14,7 @@ export function renderPage(): string {
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#111111;--paper:#ffffff;--amber:#ffc21a;--coral:#ff5a3c;--lime:#d9f45c;--sky:#c9e7ff;--mute:#5b5b5b;--line:#e6e6e6}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+*{box-sizing:border-box}
 body{margin:0;font-family:Archivo,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 header{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
@@ -63,14 +63,14 @@ ol{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
 li{display:grid;grid-template-columns:124px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
 li time{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:2px}
 li.box{background:var(--lime);border-bottom-color:var(--ink);font-weight:700;padding-left:12px;padding-right:12px;border-radius:12px;margin:4px 0}
-li.box span:before{content:"Box  ";font-weight:900;letter-spacing:.08em}
+li.box span:before{content:"BOX";display:inline-block;background:var(--ink);color:var(--lime);font-size:11px;font-weight:900;letter-spacing:.12em;padding:3px 8px;border-radius:999px;margin-right:10px;vertical-align:2px}
 details{margin-top:26px}summary{cursor:pointer;font-weight:700;font-size:16px}
 details ol{margin-top:14px}
-.rise{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.rise.in{opacity:1;transform:none}
+.rise{transform:translateY(14px);transition:transform .5s ease}.rise.in{transform:none}
 footer{background:var(--ink);color:#d8d8d8;padding:40px 0 48px;font-size:14px}
 footer b{color:var(--paper)}footer a{color:var(--amber)}
 @media (max-width:760px){.stage{grid-template-columns:1fr}.arrow{transform:rotate(90deg);font-size:28px}nav a:not(.pill){display:none}.band{padding:44px 0}li{grid-template-columns:1fr;gap:2px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{transform:none}}
 </style></head><body>
 <header><div class="wrap"><a class="brand" href="#top"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#111"/><path d="M52 14 28 52h16l-4 30 26-40H50z" fill="#ffc21a"/></svg>Daima</a>
 <nav><a href="#numbers">Numbers</a><a href="#happened">What happened</a><a class="pill" href="https://github.com/DrApkFile/Daima">Code</a><a class="pill solid" href="#try">Try it</a></nav></div></header>
