@@ -4,7 +4,7 @@
 
 ![CI](https://github.com/DrApkFile/Daima/actions/workflows/ci.yml/badge.svg)
 
-[![The live judge page after a power cut: the laptop died at step 80, the Sprite finished at step 400 with the same answer](docs/live-page.png)](https://daima-daima-live-cao2h.sprites.app/)
+[![The live judge page after a power cut: the laptop died at step 180, the Sprite finished at step 400 with the same answer](docs/live-page.png)](https://daima-daima-live-cao2h.sprites.app/)
 
 A personal agent that lives on your Fly.io Sprite, watches your laptop's long job, and takes it over when the power cuts out. *Daima* is Swahili for "always". Built for Fly.io Hack-mas 2026.
 
@@ -22,6 +22,8 @@ So that you can trigger it, the laptop on that page is a separate process on the
 ## The problem
 
 It is 11 pm in Lagos. A model has been training on a laptop for three hours. The power cuts out with no warning — Nigeria's national grid collapsed 12 times in 2024 ([ThisDay](https://www.thisdaylive.com/2024/12/12/national-power-grid-collapses-again-12th-time-this-year-alone/)). The battery is old; the router died with the grid, so even a laptop on battery is offline. The training run is gone, and tomorrow starts from zero.
+
+It isn't only Lagos. Businesses in Bangladesh and Pakistan lose power more than 20 times in a typical month (26.2 and 22, World Bank Enterprise Surveys, 2022), in Iraq 12.3 times (2022) and in South Africa 7.7 times (2020) ([World Bank data via Our World in Data](https://ourworldindata.org/grapher/power-outages-in-firms-per-month)). And more people than ever build and fine-tune their own models: Hugging Face reached 13 million users and more than 2 million public models in 2025, and independent developers' share of downloads grew from 17% to 39% ([Hugging Face, March 2026](https://huggingface.co/blog/huggingface/state-of-os-hf-spring-2026)).
 
 ## What Daima does
 

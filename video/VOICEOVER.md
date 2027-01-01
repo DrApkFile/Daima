@@ -1,4 +1,4 @@
-In Lagos the light goes without warning. Nigeria's grid collapsed twelve times in 2024. When it goes, my laptop dies, and so does the job it was running.
+In Lagos the light goes without warning. Nigeria's grid collapsed twelve times in 2024. When it goes, my laptop dies, and so does the job it was running. And it's not just Lagos. Businesses in Pakistan and Bangladesh lose power more than twenty times a month, while more people than ever train their own models.
 
 So now I start my long jobs with Daima. Same command, one word in front.
 
