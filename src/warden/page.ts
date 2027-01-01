@@ -1,5 +1,5 @@
 // The public page: the judge's "Pull the plug" demo first, then the numbers, then the real laptop's
-// timeline. Bold colour bands and big type; same ids and script as page-classic.ts (served at /classic).
+// timeline. Daima's own night/blackout look; same ids and script as page-classic.ts (served at /classic).
 // Plain HTML and one small script (no template literals inside, so this file stays one string).
 import { RECORDED as R } from "./recorded.js";
 
@@ -8,80 +8,90 @@ const s1 = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(
 export function renderPage(): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daima: pull the plug, the job keeps going</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='22' fill='%23111'/%3E%3Cpath d='M52 14 28 52h16l-4 30 26-40H50z' fill='%23ffc21a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='22' fill='%231a2440'/%3E%3Cpath d='M52 14 28 52h16l-4 30 26-40H50z' fill='%23ffb000'/%3E%3C/svg%3E">
 <meta name="description" content="When the power goes, your running job moves to a Fly.io Sprite and finishes with the same answer.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111111;--paper:#ffffff;--amber:#ffc21a;--coral:#ff5a3c;--lime:#d9f45c;--sky:#c9e7ff;--mute:#5b5b5b;--line:#e6e6e6}
+/* Daima's own look: a city at night when the grid drops. Dark "blackout" panels, generator-amber light,
+   a status LED per machine, condensed signage type and meter-style numbers. */
+:root{--night:#0a0f1c;--panel:#111a2d;--line:#24314f;--amber:#ffb000;--glow:rgba(255,176,0,.22);--green:#3ddc97;--red:#ff4d4d;--text:#eef1f7;--mute:#9aa6bf;--paper:#f2eee6;--ink:#0a0f1c}
 *{box-sizing:border-box}
-body{margin:0;font-family:Archivo,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
-.brand svg{width:30px;height:30px}
-nav{display:flex;gap:8px;align-items:center}
-nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px}
-.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:2px solid var(--ink);padding:10px 20px;font-weight:700;text-decoration:none;color:var(--ink);background:transparent}
-.pill.solid{background:var(--ink);color:var(--paper)}
-.band{padding:64px 0}.hero.band{padding:40px 0 48px}
-.hero{background:var(--amber)}
-.kick{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px;margin:0 0 14px}
-h1{font-weight:900;font-size:clamp(40px,6vw,80px);line-height:.95;letter-spacing:-.045em;margin:0 0 20px}
-.lede{font-size:clamp(16px,1.5vw,19px);max-width:78ch;margin:0 0 26px}
+body{margin:0;font-family:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--night);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.mono,.card .big,.stat b,.verdict .nums span b,li time{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{position:sticky;top:0;z-index:10;background:rgba(10,15,28,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:26px;letter-spacing:.02em;text-transform:uppercase;color:var(--text);text-decoration:none}
+.brand svg{width:28px;height:28px}
+nav{display:flex;gap:6px;align-items:center}
+nav a{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;padding:8px 10px;letter-spacing:.02em}
+nav a:hover{color:var(--text)}
+nav a.sq{color:var(--night);background:var(--amber);border-radius:6px;padding:8px 14px}
+.band{padding:64px 0}
+.hero{background:radial-gradient(ellipse at 85% 0%,rgba(255,176,0,.16),transparent 55%),linear-gradient(rgba(36,49,79,.4) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(36,49,79,.4) 1px,transparent 1px) 0 0/48px 48px,var(--night);padding:44px 0 52px;border-bottom:1px solid var(--line)}
+.kick{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--amber);letter-spacing:.08em;margin:0 0 14px}
+.kick:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);margin-right:10px;vertical-align:1px}
+h1{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppercase;font-size:clamp(44px,6.4vw,84px);line-height:.92;letter-spacing:.005em;margin:0 0 20px}
+h1 span{color:var(--amber);text-shadow:0 0 28px var(--glow)}
+.lede{font-size:clamp(16px,1.5vw,18px);color:#cdd5e5;max-width:76ch;margin:0 0 30px}
 .stage{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
-.card{background:var(--paper);border:2px solid var(--ink);border-radius:24px;padding:22px;position:relative;transition:background .35s,color .35s,opacity .35s,transform .35s}
-.card.on{background:var(--ink);color:var(--paper);transform:translateY(-3px)}
-.card.on .what{color:#e9e9e9}.card.on .bar{background:#333}.card.on .bar i{background:var(--amber)}.card.on h3{color:var(--amber)}
-.card.dead{opacity:.45}
-.card h3{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;display:flex;align-items:center;gap:8px}
-.card h3:before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.25}
-.card.beat h3:before{background:var(--coral);opacity:1;animation:beat 1s ease-in-out infinite}
-@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.5)}30%{transform:scale(1)}45%{transform:scale(1.35)}}
-.card .big{font-size:clamp(40px,5vw,64px);font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:10px 0 4px;line-height:1}
-.card .what{color:#333;font-size:15px;min-height:44px}
-.bar{height:12px;background:#f0f0f0;border-radius:999px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
-.arrow{display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
-.controls{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
-button{font:inherit;font-weight:800;border-radius:999px;border:2px solid var(--ink);padding:16px 28px;cursor:pointer;font-size:18px;transition:transform .15s}
-button:hover:not(:disabled){transform:translateY(-2px)}
-#go{background:var(--ink);color:var(--paper)}#plug{background:var(--coral);color:var(--ink)}
-button:disabled{opacity:.35;cursor:not-allowed}
-.say{min-height:26px;font-size:17px;font-weight:500;margin:6px 0 0}
-.verdict{margin-top:22px;padding:22px 24px;border-radius:24px;background:var(--lime);border:2px solid var(--ink);display:none}
-.verdict.bad{background:#ffd6cf}
-.verdict b{font-size:clamp(22px,2.6vw,30px);font-weight:900;letter-spacing:-.02em}.verdict .nums{display:flex;gap:34px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:600}
-.verdict .nums span b{display:block;font-size:clamp(26px,3vw,36px);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.note{color:#3a3a3a;font-size:14px;margin:18px 0 0;max-width:80ch}
-h2{font-weight:900;font-size:clamp(32px,4.6vw,60px);line-height:1;letter-spacing:-.04em;margin:0 0 26px;max-width:18ch}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 28px}
-.stat{border-top:2px solid currentColor;padding:14px 0 18px}.stat b{display:block;font-size:clamp(34px,4vw,52px);font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.05}.stat span{font-size:14px;font-weight:600;opacity:.8}
-.dark{background:var(--ink);color:var(--paper)}.dark .note{color:#cfcfcf}.dark h2 em{color:var(--amber);font-style:normal}
-.sky{background:var(--sky)}
-ol{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
-li{display:grid;grid-template-columns:124px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
-li time{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:2px}
-li.box{background:var(--lime);border-bottom-color:var(--ink);font-weight:700;padding-left:12px;padding-right:12px;border-radius:12px;margin:4px 0}
-li.box span:before{content:"BOX";display:inline-block;background:var(--ink);color:var(--lime);font-size:11px;font-weight:900;letter-spacing:.12em;padding:3px 8px;border-radius:999px;margin-right:10px;vertical-align:2px}
-details{margin-top:26px}summary{cursor:pointer;font-weight:700;font-size:16px}
-details ol{margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;position:relative;transition:border-color .3s,box-shadow .3s,opacity .3s,filter .3s}
+.card.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset,0 0 36px var(--glow)}
+.card.dead{opacity:.35;filter:grayscale(1)}
+.card h3{margin:0;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:10px}
+.card h3:before{content:"";width:9px;height:9px;border-radius:50%;background:#3a4664}
+.card.on h3:before{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.card.beat h3:before{background:var(--green);box-shadow:0 0 10px var(--green);animation:led 1s steps(2,jump-none) infinite}
+@keyframes led{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+.card .big{font-size:clamp(34px,4.2vw,54px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:12px 0 4px;line-height:1.05}
+.card.on .big{color:var(--amber)}
+.card .what{color:#c3cbdb;font-size:15px;min-height:46px}
+.bar{height:8px;background:#1b2540;border-radius:2px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .4s}
+.arrow{display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Mono",monospace;color:var(--amber);font-size:26px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 10px}
+button{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:21px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;border:0;padding:13px 26px;cursor:pointer;transition:filter .15s,box-shadow .15s}
+button:hover:not(:disabled){filter:brightness(1.08)}
+#go{background:var(--amber);color:var(--night);box-shadow:0 0 24px var(--glow)}
+#plug{background:var(--red);color:#fff}#plug:before{content:"⏻ ";font-weight:800}
+button:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.say{min-height:26px;font-size:16px;color:#dfe5f1;margin:6px 0 0}
+.verdict{margin-top:20px;padding:20px 22px;border-radius:10px;background:rgba(61,220,151,.08);border:1px solid var(--green);display:none}
+.verdict.bad{background:rgba(255,77,77,.08);border-color:var(--red)}
+.verdict b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(24px,2.6vw,32px);font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:var(--green)}
+.verdict.bad b{color:var(--red)}
+.verdict .nums{display:flex;gap:34px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.verdict .nums span b{display:block;font-family:"IBM Plex Mono",monospace;text-transform:none;font-size:clamp(22px,2.6vw,30px);font-weight:600;color:var(--text);letter-spacing:-.01em}
+.note{color:var(--mute);font-size:13.5px;margin:18px 0 0;max-width:82ch}
+h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppercase;font-size:clamp(30px,3.8vw,48px);line-height:1;letter-spacing:.01em;margin:0 0 24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--panel)}.stat b{display:block;font-size:clamp(26px,3vw,38px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--amber);line-height:1.1}.stat span{font-size:13.5px;color:var(--mute)}
+.paper{background:var(--paper);color:var(--ink)}.paper .stat{background:#fff;border-color:#ddd5c6}.paper .stat b{color:var(--ink)}.paper .stat span,.paper .note{color:#5a6070}
+.log{background:#070b15;border:1px solid var(--line);border-radius:10px;padding:8px 18px}
+ol{list-style:none;padding:0;margin:0}
+li{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:10px 0;border-bottom:1px solid #18213a;font-size:14.5px;color:#d7deea}
+li:last-child{border-bottom:0}
+li time{font-size:12.5px;color:#6f7c99;font-variant-numeric:tabular-nums;padding-top:2px}
+li.box{color:var(--text);font-weight:600;border-left:3px solid var(--amber);padding-left:12px;margin-left:-15px;background:linear-gradient(90deg,rgba(255,176,0,.12),transparent 70%)}
+li.box span:before{content:"BOX";display:inline-block;font-family:"IBM Plex Mono",monospace;background:var(--amber);color:var(--night);font-size:11px;font-weight:600;letter-spacing:.1em;padding:2px 7px;border-radius:3px;margin-right:10px;vertical-align:1px}
+details{margin-top:6px}summary{cursor:pointer;font-weight:600;color:var(--mute)}
+details ol{margin-top:12px}
 .rise{transform:translateY(14px);transition:transform .5s ease}.rise.in{transform:none}
-footer{background:var(--ink);color:#d8d8d8;padding:40px 0 48px;font-size:14px}
-footer b{color:var(--paper)}footer a{color:var(--amber)}
-@media (max-width:760px){.stage{grid-template-columns:1fr}.arrow{transform:rotate(90deg);font-size:28px}nav a:not(.pill){display:none}.band{padding:44px 0}li{grid-template-columns:1fr;gap:2px}}
+footer{border-top:1px solid var(--line);color:var(--mute);padding:36px 0 44px;font-size:14px}
+footer b{color:var(--text)}footer a{color:var(--amber)}
+@media (max-width:760px){.stage{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}nav a:not(.sq){display:none}.band{padding:44px 0}li{grid-template-columns:1fr;gap:2px}li.box{margin-left:-8px;padding-left:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{transform:none}}
 </style></head><body>
-<header><div class="wrap"><a class="brand" href="#top"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#111"/><path d="M52 14 28 52h16l-4 30 26-40H50z" fill="#ffc21a"/></svg>Daima</a>
-<nav><a href="#numbers">Numbers</a><a href="#happened">What happened</a><a class="pill" href="https://github.com/DrApkFile/Daima">Code</a><a class="pill solid" href="#try">Try it</a></nav></div></header>
+<header><div class="wrap"><a class="brand" href="#top"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#1a2440"/><path d="M52 14 28 52h16l-4 30 26-40H50z" fill="#ffb000"/></svg>Daima</a>
+<nav><a href="#happened">What happened</a><a href="#numbers">Numbers</a><a href="https://github.com/DrApkFile/Daima">Code</a><a class="sq" href="#try">Try it</a></nav></div></header>
 <main id="top">
 <section class="band hero" id="try"><div class="wrap">
-<p class="kick">Daima · Fly.io Hack-mas</p>
-<h1>Pull the plug.<br>Watch the job move.</h1>
+<p class="kick">DAIMA · FLY.IO HACK-MAS</p>
+<h1>Pull the plug.<br><span>Watch the job move.</span></h1>
 <p class="lede">In Lagos the power goes without warning, and a laptop running a long job dies with it. Daima watches the job from a Fly.io Sprite; when the laptop goes quiet, the Sprite takes the job from its last checkpoint and finishes it with exactly the same answer, then puts the results in Box through the Sprites Box connector.</p>
 <div class="stage">
  <div class="card" id="lap"><h3>Laptop</h3><div class="big" id="lapStep">–</div><div class="what" id="lapWhat">Waiting for you to start a job.</div><div class="bar"><i id="lapBar"></i></div></div>
- <div class="arrow">→</div>
+ <div class="arrow">⟶</div>
  <div class="card" id="spr"><h3>Fly.io Sprite</h3><div class="big" id="sprStep">–</div><div class="what" id="sprWhat">Watching for heartbeats.</div><div class="bar"><i id="sprBar"></i></div></div>
 </div>
 <div class="controls"><button id="go">Start a job</button><button id="plug" disabled>Pull the plug</button></div>
@@ -92,15 +102,15 @@ footer b{color:var(--paper)}footer a{color:var(--amber)}
 
 <section class="band" id="happened"><div class="wrap rise">
 <h2>What just happened</h2>
-<ol id="tl"><li><span>Start a job to see each step here.</span></li></ol>
+<div class="log"><ol id="tl"><li><span>Start a job to see each step here.</span></li></ol></div>
 </div></section>
 
-<section class="band sky" id="numbers"><div class="wrap rise">
+<section class="band paper" id="numbers"><div class="wrap rise">
 <h2>Every handover judges have triggered here</h2>
 <div class="stats" id="stats"><div class="stat"><b>–</b><span>loading</span></div></div>
 </div></section>
 
-<section class="band dark"><div class="wrap rise">
+<section class="band"><div class="wrap rise">
 <h2>Handovers with a real remote laptop (recorded)</h2>
 <div class="stats">
  <div class="stat"><b>${R.identical} / ${R.runs}</b><span>same answer as uninterrupted</span></div>
@@ -112,9 +122,9 @@ footer b{color:var(--paper)}footer a{color:var(--amber)}
 <p class="note">A GitHub Actions runner played the laptop, talking to this Sprite over the internet with the production 45-second grace period; the power was cut at ${R.runs} different moments. Source: ${R.file} (${R.when.slice(0, 10)}, commit ${R.commit}).</p>
 </div></section>
 
-<section class="band"><div class="wrap rise">
+<section class="band paper"><div class="wrap rise">
 <h2>The real laptop's watch</h2>
-<details><summary id="realSum">Timeline of the last real job this Sprite watched</summary><ol id="real"></ol></details>
+<details><summary id="realSum">Timeline of the last real job this Sprite watched</summary><div class="log"><ol id="real"></ol></div></details>
 </div></section>
 </main>
 <footer><div class="wrap"><b>Daima</b> ("always" in Swahili). The laptop agent, the warden and the lease that fences out a late laptop are the same code on this page and on a real machine. Nigeria's national grid collapsed 12 times in 2024 (ThisDay). <a href="https://github.com/DrApkFile/Daima">Code on GitHub</a> · <a href="/classic">Previous look</a></div></footer>
