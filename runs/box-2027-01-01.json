@@ -1,0 +1,71 @@
+{
+ "kind": "box-evidence",
+ "when": "2027-01-01",
+ "what": "Every time a finished job's results were published on the live Sprite, and whether the Sprites Box connector took them. Failures are kept on purpose.",
+ "realWarden": {
+  "source": "public /timeline.json of https://daima-daima-live-cao2h.sprites.app/, read 2027-01-01 22:31 UTC (entries of kind 'results'; the page keeps the last 80 timeline entries)",
+  "laptop": "a GitHub Actions runner (Dec 30, the five recorded runs in runs/live-2026-12-30.json) and live handover checks (Dec 31)",
+  "results": [
+   {
+    "at": "2026-12-30T02:39:03Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-30T02-39-03-405Z. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured — connection denies all sprites by default). (job ran 33s on the Sprite)"
+   },
+   {
+    "at": "2026-12-30T02:40:55Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-30T02-40-55-491Z. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured — connection denies all sprites by default). (job ran 43s on the Sprite)"
+   },
+   {
+    "at": "2026-12-30T02:42:51Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-30T02-42-51-460Z. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured — connection denies all sprites by default). (job ran 33s on the Sprite)"
+   },
+   {
+    "at": "2026-12-30T02:44:47Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-30T02-44-47-573Z. Not sent to Box: the Box connector is linked but this Sprite may not use it yet (no access policy configured — connection denies all sprites by default). (job ran 43s on the Sprite)"
+   },
+   {
+    "at": "2026-12-31T01:34:54Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-31T01-34-53-233Z. Box upload failed: Box upload model.json: 403. (job ran 54s on the Sprite)"
+   },
+   {
+    "at": "2026-12-31T01:40:21Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-31T01-40-20-893Z. Box upload failed: Box upload model.json: 403. (job ran 54s on the Sprite)"
+   },
+   {
+    "at": "2026-12-31T01:45:30Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-31T01-45-27-809Z and uploaded to Box: Daima/2026-12-31-01-45 (job ran 55s on the Sprite)"
+   },
+   {
+    "at": "2026-12-31T01:50:25Z",
+    "detail": "Results saved on the Sprite in outbox/2026-12-31T01-50-23-234Z and uploaded to Box: Daima/2026-12-31-01-50 (job ran 55s on the Sprite)"
+   }
+  ],
+  "story": [
+   "Dec 30: 4 of the 5 recorded runs still in the log; Box connector linked but no access policy for the Sprite yet, so results stayed in the outbox and the timeline said why (decision 29 in docs/DECISIONS.md).",
+   "Dec 31 01:34 and 01:40 UTC: policy set, upload refused with 403 on Box's upload path.",
+   "Dec 31 01:45 and 01:50 UTC: after fixing the upload path (commit 21a1456), both handovers uploaded to Box."
+  ]
+ },
+ "judgeDemo": {
+  "source": "the 'What just happened' list on the live page after a judge run, seen in a browser and in the demo video recording",
+  "since": "commit 6a83535 (Jan 1): judge runs publish through the same code as a real handover, into the Box folder 'Daima demo runs'",
+  "results": [
+   {
+    "at": "2027-01-01T22:06:59Z",
+    "detail": "Results saved on the Sprite in outbox/2027-01-01T22-06-56-865Z and uploaded to Box: Daima demo runs/2027-01-01-22-06 (job ran 20s on the Sprite)",
+    "sameAnswer": true
+   },
+   {
+    "at": "2027-01-01T22:19:01Z",
+    "detail": "Results saved on the Sprite in outbox/2027-01-01T22-18-59-370Z and uploaded to Box: Daima demo runs/2027-01-01-22-18 (job ran 27s on the Sprite)",
+    "sameAnswer": true
+   }
+  ]
+ },
+ "code": [
+  "src/warden/box.ts",
+  "src/warden/outbox.ts",
+  "src/warden/main.ts",
+  "test/box.test.ts",
+  "test/demo.test.ts"
+ ]
+}

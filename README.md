@@ -2,7 +2,9 @@
 
 **When the light goes, your running job moves to a Fly.io Sprite and finishes with the same answer.**
 
-![CI](https://github.com/DrApkFile/daima/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/DrApkFile/Daima/actions/workflows/ci.yml/badge.svg)
+
+[![The live judge page after a power cut: the laptop died at step 80, the Sprite finished at step 400 with the same answer](docs/live-page.png)](https://daima-daima-live-cao2h.sprites.app/)
 
 A personal agent that lives on your Fly.io Sprite, watches your laptop's long job, and takes it over when the power cuts out. *Daima* is Swahili for "always". Built for Fly.io Hack-mas 2026.
 
@@ -66,10 +68,10 @@ The two plain rows are not separate runs: with the laptop dead and nobody to res
 
 ## Why it can be trusted
 
-- **Never two runners.** Every handover bumps an epoch number. Heartbeats, uploads, commits and take-backs from an older epoch are refused, and the laptop stops its job the moment it hears "fenced". On the Sprite the job runs in its own process group; if the warden itself crashes and restarts, it kills the old group before starting again. A fuzz test drives the lease through 2,000 random event sequences and checks that the laptop and the Sprite are never both allowed to run.
-- **All-or-nothing checkpoints.** Files are staged, each is checked against the sha256 the laptop computed over the bytes it sent, then moved in by temp file and rename, inside the same queue that decides takeovers. A crash mid-move is finished from a journal on restart. Checkpoints only move forward.
-- **Same answer.** The demo job uses exact arithmetic so laptop and Sprite agree to the bit; the tests and the live runs compare final weights with an uninterrupted run.
-- **Nothing secret on the public page.** It shows the program name, never its arguments; the job never sees the warden's secret; paths can't escape the workspace, not even through a symlink.
+- **Never two runners.** Every handover bumps an epoch number. Heartbeats, uploads, commits and take-backs from an older epoch are refused, and the laptop stops its job the moment it hears "fenced". On the Sprite the job runs in its own process group; if the warden itself crashes and restarts, it kills the old group before starting again. A fuzz test drives the lease through 2,000 random event sequences and checks that the laptop and the Sprite are never both allowed to run. Proof: [fuzz test](test/lease.test.ts#L110), [late laptop fenced in a real handover](test/handover.test.ts#L81), [every old-epoch request refused](test/review.test.ts#L91), [crashed warden's job killed first](test/review.test.ts#L114).
+- **All-or-nothing checkpoints.** Files are staged, each is checked against the sha256 the laptop computed over the bytes it sent, then moved in by temp file and rename, inside the same queue that decides takeovers. A crash mid-move is finished from a journal on restart. Checkpoints only move forward. Proof: [hash mismatch refused, nothing changed](test/review.test.ts#L48), [half-applied commit finished after a restart](test/review.test.ts#L70), [file still being written never shipped](test/review.test.ts#L62), [older checkpoints ignored](test/lease.test.ts#L69).
+- **Same answer.** The demo job uses exact arithmetic so laptop and Sprite agree to the bit; the tests and the live runs compare final weights with an uninterrupted run. Proof: [handover test](test/handover.test.ts#L48), [judge demo test](test/demo.test.ts#L48), [five live runs](runs/live-2026-12-30.json).
+- **Nothing secret on the public page.** It shows the program name, never its arguments; the job never sees the warden's secret; paths can't escape the workspace, not even through a symlink. Proof: [secret kept from the job](test/review.test.ts#L145), [public page shows no arguments](test/review.test.ts#L150), [path traversal refused](test/review.test.ts#L171), [symlink escape refused](test/review.test.ts#L185).
 - **Reviewed by trying to break it.** [`docs/REVIEW.md`](docs/REVIEW.md) lists 17 attacks (double takeover, stale laptop, half-written checkpoint, laptop back mid-takeover, secret leakage, path traversal…), what each found, and the test that now guards it.
 - **CI runs the real thing locally** on every push: the real warden, the real laptop agent and real jobs, cut off mid-run (67 tests). Live runs on the real Sprite are a manual workflow so they don't spend the free credit on every push.
 
@@ -102,7 +104,20 @@ Commands: `daima setup | run -- CMD | status | pull | take-back -- CMD | helpers
 | Keep-awake lease (`sprite-env keep-awake`) | Held only while the Sprite runs your job, renewed every minute |
 | Connectors (Box) | Results go to your Box folder without a Box token on the Sprite |
 
-**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). Since Jan 1 every judge run on the live page does the same, into `Daima demo runs/<date-time>` (the first one checked, at 22:06 UTC, finished with the same answer). The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
+**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). Since Jan 1 every judge run on the live page does the same, into `Daima demo runs/<date-time>` (the first one checked, at 22:06 UTC, finished with the same answer). Every publish on the live Sprite, failures included, is in [`runs/box-2027-01-01.json`](runs/box-2027-01-01.json). The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
+
+## How Daima meets the Hack-mas rules
+
+| Rule (fly.io/hackmas) | Where to check it |
+|---|---|
+| An agent that runs on Fly.io Sprites | The warden runs as a Sprites service on the live Sprite ([`src/warden/main.ts`](src/warden/main.ts), set up by [`src/cli.ts`](src/cli.ts) `setup`), watches the job and decides on its own when to take it over ([`src/lease.ts`](src/lease.ts)). Live at https://daima-daima-live-cao2h.sprites.app/ |
+| Uses at least one Sprites connector | Box, through the Sprites connector gateway, with no Box token on the Sprite ([`src/warden/box.ts`](src/warden/box.ts), [`test/box.test.ts`](test/box.test.ts)). Evidence: [`runs/box-2027-01-01.json`](runs/box-2027-01-01.json); every judge run's last step on the live page names its Box folder |
+| Built during Hack-mas (Dec 26 to Jan 1) | First commit `c026837` on Dec 28, 2026; all history is in this repo |
+| Link to code, a demo, a short description | This repo, the live page above, and the first lines of this README |
+
+## Originality
+
+Daima was written from scratch for Hack-mas, starting Dec 28, 2026. It reuses no code from earlier projects. Its only dependencies are Node's standard library at run time and, for building and testing, TypeScript, esbuild, tsx and vitest (see [`package.json`](package.json)). The demo job, the Python and shell helpers and the examples are in this repo too.
 
 ## Limits
 
