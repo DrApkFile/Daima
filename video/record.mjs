@@ -22,7 +22,8 @@ const t0 = Date.now() / 1000;
 const marks = [];
 const mark = (name) => { marks.push({ name, t: Date.now() / 1000 - t0 }); console.log("mark", name, marks.at(-1).t.toFixed(1)); };
 const pause = (ms) => page.waitForTimeout(ms);
-const scroll = async (sel, block = "start") => { await page.evaluate(([s, b]) => document.querySelector(s)?.scrollIntoView({ behavior: "smooth", block: b }), [sel, block]); await pause(900); };
+// Instant scrolls: smooth scrolling does not reliably reach the recorded frames in headless Chromium.
+const scroll = async (sel, block = "start") => { await page.evaluate(([s, b]) => document.querySelector(s)?.scrollIntoView({ behavior: "instant", block: b }), [sel, block]); await pause(900); };
 
 mark("hook");
 await pause(5000);
@@ -38,21 +39,24 @@ await page.click("#plug").catch(() => {});   // it also pulls itself after 15 s
 await page.waitForFunction(() => (document.querySelector("#sprWhat")?.textContent || "").length > 0 && document.querySelector("#sprStep")?.textContent !== "–", null, { timeout: 90000 });
 await pause(6000);
 mark("verdict");
-await page.waitForFunction(() => (document.querySelector("#vHead")?.textContent || "").length > 0, null, { timeout: 150000 });
+// The verdict box still shows the previous run's result until this run ends, so wait for this run's finish.
+await page.waitForFunction(() => (document.querySelector("#sprWhat")?.textContent || "").includes("Finished"), null, { timeout: 150000 });
+await pause(1500);
 await scroll("#verdict", "center");
 await pause(5000);
 mark("box");
-await page.waitForFunction(() => (document.querySelector("#tl")?.textContent || "").includes("Box"), null, { timeout: 60000 }).catch(() => {});
-await scroll("#tl", "start");
+await page.waitForFunction(() => (document.querySelector("#tl")?.textContent || "").includes("uploaded to Box"), null, { timeout: 60000 }).catch(() => {});
+await page.evaluate(() => [...document.querySelectorAll("h2")].find((h) => h.textContent.includes("What just happened"))?.scrollIntoView({ behavior: "instant", block: "start" }));
+await pause(900);
 await pause(6000);
 mark("fence");
 await scroll("#lap", "center");
 await pause(6000);
 mark("numbers");
-await page.evaluate(() => [...document.querySelectorAll("h2")].find((h) => h.textContent.includes("real remote laptop"))?.scrollIntoView({ behavior: "smooth", block: "start" }));
+await page.evaluate(() => [...document.querySelectorAll("h2")].find((h) => h.textContent.includes("real remote laptop"))?.scrollIntoView({ behavior: "instant", block: "start" }));
 await pause(7000);
 mark("end_line");
-await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 await pause(4000);
 mark("end");
 await cdp.send("Page.stopScreencast");
