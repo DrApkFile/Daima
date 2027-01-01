@@ -71,7 +71,7 @@ The two plain rows are not separate runs: with the laptop dead and nobody to res
 - **Same answer.** The demo job uses exact arithmetic so laptop and Sprite agree to the bit; the tests and the live runs compare final weights with an uninterrupted run.
 - **Nothing secret on the public page.** It shows the program name, never its arguments; the job never sees the warden's secret; paths can't escape the workspace, not even through a symlink.
 - **Reviewed by trying to break it.** [`docs/REVIEW.md`](docs/REVIEW.md) lists 17 attacks (double takeover, stale laptop, half-written checkpoint, laptop back mid-takeover, secret leakage, path traversal…), what each found, and the test that now guards it.
-- **CI runs the real thing locally** on every push: the real warden, the real laptop agent and real jobs, cut off mid-run (66 tests). Live runs on the real Sprite are a manual workflow so they don't spend the free credit on every push.
+- **CI runs the real thing locally** on every push: the real warden, the real laptop agent and real jobs, cut off mid-run (67 tests). Live runs on the real Sprite are a manual workflow so they don't spend the free credit on every push.
 
 ## Use it on your own job
 
@@ -102,7 +102,7 @@ Commands: `daima setup | run -- CMD | status | pull | take-back -- CMD | helpers
 | Keep-awake lease (`sprite-env keep-awake`) | Held only while the Sprite runs your job, renewed every minute |
 | Connectors (Box) | Results go to your Box folder without a Box token on the Sprite |
 
-**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). Since Jan 2 every judge run on the live page does the same, into `Daima demo runs/<date-time>`. The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
+**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). Since Jan 1 every judge run on the live page does the same, into `Daima demo runs/<date-time>` (the first, at 22:06 UTC, finished with the same answer). The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
 
 ## Limits
 
