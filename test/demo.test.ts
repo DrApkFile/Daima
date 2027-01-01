@@ -68,6 +68,19 @@ describe("judge demo", () => {
     expect(sum).toMatchObject({ handovers: 1, identical: 1 });
   }, 60_000);
 
+  it("sends a finished run's results on (to Box on the live page) and shows where they went", async () => {
+    const sent: string[] = [];
+    const d = await demo({ publish: async (dir) => { sent.push(dir); return "Results saved on the Sprite and uploaded to Box: Daima demo runs/test"; } });
+    expect((await d.start()).status).toBe(200);
+    await until(d, (s) => (s.sprite.committedSeq ?? 0) >= 2);
+    expect((await d.plug("judge")).status).toBe(200);
+    const s = await until(d, (x) => x.phase === "done" || x.phase === "failed" || x.phase === "timeout");
+    expect(s.phase).toBe("done");
+    expect(sent).toHaveLength(1);
+    const timeline = ((await d.state()) as unknown as { timeline: { detail: string }[] }).timeline.map((e) => e.detail);
+    expect(timeline.some((t) => t.includes("uploaded to Box: Daima demo runs/test"))).toBe(true);
+  }, 60_000);
+
   it("allows one run at a time, refuses a plug with no laptop, and pulls the plug itself if nobody does", async () => {
     const d = await demo({ autoPlugMs: 1500 });
     expect((await d.plug("judge")).status).toBe(409);

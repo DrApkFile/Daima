@@ -14,7 +14,7 @@ export function notifier(env: NodeJS.ProcessEnv): (message: string) => Promise<v
 }
 
 /** Copies results to the outbox on the Sprite, then to Box if this Sprite may use it. Says which, and why not. */
-export function publisher(_env: NodeJS.ProcessEnv, home: string, f: typeof fetch = fetch, listUrl?: string): (resultsDir: string) => Promise<string | null> {
+export function publisher(_env: NodeJS.ProcessEnv, home: string, f: typeof fetch = fetch, listUrl?: string, boxRoot = "Daima"): (resultsDir: string) => Promise<string | null> {
   return async (resultsDir) => {
     const stamp = new Date().toISOString();
     const dest = join(home, "outbox", stamp.replace(/[:.]/g, "-"));
@@ -24,7 +24,7 @@ export function publisher(_env: NodeJS.ProcessEnv, home: string, f: typeof fetch
     const box = await boxStatus(f, listUrl);
     if (!box.ok) return `${kept}. Not sent to Box: ${box.reason}.`;
     try {
-      const where = await uploadResultsToBox(box.gateway, resultsDir, stamp.slice(0, 16).replace(/[:T]/g, "-"), f);
+      const where = await uploadResultsToBox(box.gateway, resultsDir, stamp.slice(0, 16).replace(/[:T]/g, "-"), f, boxRoot);
       return `${kept} and uploaded to ${where}`;
     } catch (err) {
       return `${kept}. Box upload failed: ${String((err as Error).message).slice(0, 120)}.`;

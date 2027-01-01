@@ -24,7 +24,7 @@ const here = dirname(process.argv[1] ?? join(home, "warden.js"));
 const jobDir = join(home, "demo", "job");
 const laptopScript = join(here, "demo-laptop.js");
 const demo = existsSync(join(jobDir, "train.py")) && existsSync(laptopScript)
-  ? new JudgeDemo({ home: join(home, "demo", "state"), jobDir, laptopCommand: [process.execPath, laptopScript], keepAwakeCommand: ["sprite-env", "keep-awake", "--for", "1m"] })
+  ? new JudgeDemo({ home: join(home, "demo", "state"), jobDir, laptopCommand: [process.execPath, laptopScript], keepAwakeCommand: ["sprite-env", "keep-awake", "--for", "1m"], publish: publisher(process.env, join(home, "demo", "state"), fetch, undefined, "Daima demo runs") })
   : null;
 await demo?.init();
 

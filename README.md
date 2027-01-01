@@ -4,7 +4,7 @@
 
 ![CI](https://github.com/DrApkFile/daima/actions/workflows/ci.yml/badge.svg)
 
-*Daima* is Swahili for "always". Built for Fly.io Hack-mas 2026.
+A personal agent that lives on your Fly.io Sprite, watches your laptop's long job, and takes it over when the power cuts out. *Daima* is Swahili for "always". Built for Fly.io Hack-mas 2026.
 
 ## Try it in 30 seconds
 
@@ -13,6 +13,7 @@ Open **https://daima-daima-live-cao2h.sprites.app/** (no account, nothing to ins
 1. Press **Start a job**. A real training job starts on the "laptop" and copies a checkpoint to the Sprite every couple of seconds.
 2. Press **Pull the plug** whenever you like (it pulls itself after 15 s). The laptop's job and its heartbeats die at once.
 3. About 8 seconds later the Sprite takes over from the last checkpoint. About 20 seconds after that it finishes and checks its answer against a run that was never interrupted: **"Same answer as an uninterrupted run ✓"**.
+4. The Sprite then sends the results to Box through the Sprites Box connector, with no Box token on the Sprite. The "What just happened" list shows the Box folder it used.
 
 So that you can trigger it, the laptop on that page is a separate process on the same Sprite, running Daima's real laptop agent over HTTP; the button kills its whole process group. Handovers with a real remote machine as the laptop are in the numbers below. One run at a time, and a daily cap, because it runs on Fly's free credit.
 
@@ -101,7 +102,7 @@ Commands: `daima setup | run -- CMD | status | pull | take-back -- CMD | helpers
 | Keep-awake lease (`sprite-env keep-awake`) | Held only while the Sprite runs your job, renewed every minute |
 | Connectors (Box) | Results go to your Box folder without a Box token on the Sprite |
 
-**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
+**Box status:** live. On Dec 31 a real power-cut handover finished on the Sprite and uploaded its results to the user's Box, in a folder named `Daima/<date-time>` (same answer as the uninterrupted run). Since Jan 2 every judge run on the live page does the same, into `Daima demo runs/<date-time>`. The Sprite never holds a Box token: it asks the Sprites gateway, which needs a Box access policy for the Sprite set once in Fly's dashboard; until then results stay in the Sprite's outbox and the timeline says why.
 
 ## Limits
 

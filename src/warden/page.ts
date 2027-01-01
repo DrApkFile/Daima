@@ -45,7 +45,7 @@ footer{margin-top:40px;color:var(--mute);font-size:13px}
 </style></head><body><main>
 <p class="kick">Daima · Fly.io Hack-mas</p>
 <h1>Pull the plug. Watch the job move.</h1>
-<p class="lede">In Lagos the power goes without warning, and a laptop running a long job dies with it. Daima watches the job from a Fly.io Sprite; when the laptop goes quiet, the Sprite takes the job from its last checkpoint and finishes it, with exactly the same answer.</p>
+<p class="lede">In Lagos the power goes without warning, and a laptop running a long job dies with it. Daima watches the job from a Fly.io Sprite; when the laptop goes quiet, the Sprite takes the job from its last checkpoint and finishes it with exactly the same answer, then puts the results in Box through the Sprites Box connector.</p>
 
 <div class="stage">
  <div class="card" id="lap"><h3>Laptop</h3><div class="big" id="lapStep">–</div><div class="what" id="lapWhat">Waiting for you to start a job.</div><div class="bar"><i id="lapBar"></i></div></div>

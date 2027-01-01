@@ -30,6 +30,8 @@ export interface DemoOptions {
   readonly cooldownMs?: number;
   readonly dailyCap?: number;
   readonly keepAwakeCommand?: readonly string[] | null;
+  /** Where a finished demo run's results go (the live page sends them to Box through the Sprites connector). */
+  readonly publish?: (resultsDir: string) => Promise<string | null>;
   readonly now?: () => number;
 }
 
@@ -82,7 +84,7 @@ export class JudgeDemo {
   /** Set before the first await in start(), so two presses at once can't both start a run. */
   private starting = false;
   private readonly now: () => number;
-  private readonly cfg: Required<Omit<DemoOptions, "keepAwakeCommand" | "now">> & { keepAwakeCommand: readonly string[] | null };
+  private readonly cfg: Required<Omit<DemoOptions, "keepAwakeCommand" | "now" | "publish">> & { keepAwakeCommand: readonly string[] | null; publish: DemoOptions["publish"] };
 
   constructor(o: DemoOptions) {
     this.now = o.now ?? Date.now;
@@ -98,6 +100,7 @@ export class JudgeDemo {
       cooldownMs: o.cooldownMs ?? 10_000,
       dailyCap: o.dailyCap ?? 40,
       keepAwakeCommand: o.keepAwakeCommand ?? null,
+      publish: o.publish,
     };
   }
 
@@ -207,6 +210,7 @@ export class JudgeDemo {
         tickMs: 250,
         keepAwakeCommand: this.cfg.keepAwakeCommand,
         keepAwakeRenewMs: 30_000,
+        publish: this.cfg.publish,
       });
       await inner.load();
       const { api } = inner.listen(0, null, "127.0.0.1");

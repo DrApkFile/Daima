@@ -43,9 +43,9 @@ async function ensureFolder(gw: string, name: string, f: typeof fetch): Promise<
   throw new Error(`Box folder ${name}: ${made.status}`);
 }
 
-/** Uploads every file in `dir` (top level) into Box under Daima/<runName>. Returns the folder path. */
-export async function uploadResultsToBox(gw: string, dir: string, runName: string, f: typeof fetch = fetch): Promise<string> {
-  const root = await ensureFolder(gw, "Daima", f);
+/** Uploads every file in `dir` (top level) into Box under <rootName>/<runName> (Daima by default). Returns the folder path. */
+export async function uploadResultsToBox(gw: string, dir: string, runName: string, f: typeof fetch = fetch, rootName = "Daima"): Promise<string> {
+  const root = await ensureFolder(gw, rootName, f);
   const sub = await f(`${gw}/2.0/folders`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: runName, parent: { id: root } }) });
   if (!sub.ok) throw new Error(`Box run folder: ${sub.status}`);
   const folderId = ((await sub.json()) as { id: string }).id;
@@ -57,5 +57,5 @@ export async function uploadResultsToBox(gw: string, dir: string, runName: strin
     const up = await f(`${gw}/upload/files/content`, { method: "POST", body: form });
     if (!up.ok) throw new Error(`Box upload ${name}: ${up.status} ${(await up.text().catch(() => "")).slice(0, 160)}`);
   }
-  return `Box: Daima/${runName}`;
+  return `Box: ${rootName}/${runName}`;
 }
