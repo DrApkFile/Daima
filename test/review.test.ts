@@ -118,8 +118,10 @@ describe("review: double takeover", () => {
     let second: Awaited<ReturnType<typeof warden>> | null = null;
     try {
       await first.client.start(["sleep", "60"]);
-      await until(async () => (await first.client.status()).running);
-      const oldPid = Number(await readFile(join(home, "job.pid"), "utf8"));
+      // "running" can report before the pid file lands on disk, so wait for both.
+      const pidNow = () => readFile(join(home, "job.pid"), "utf8").then(Number).catch(() => 0);
+      await until(async () => (await first.client.status()).running && (await pidNow()) > 0);
+      const oldPid = await pidNow();
       expect(alive(oldPid)).toBe(true);
       // Simulate the warden process dying hard: its job keeps running, it does nothing more.
       const child = (first.w as unknown as { child: { removeAllListeners(e: string): void } | null }).child;
@@ -130,10 +132,11 @@ describe("review: double takeover", () => {
 
       second = await warden({ home, takeoverAfterMs: 200 });
       await until(async () => !alive(oldPid));
+      await until(async () => { const p = await pidNow(); return p > 0 && p !== oldPid; });
       const s = await second.client.status();
       expect(s.state.owner).toBe("sprite");
       expect(s.running).toBe(true);
-      const newPid = Number(await readFile(join(home, "job.pid"), "utf8"));
+      const newPid = await pidNow();
       expect(newPid).not.toBe(oldPid);
     } finally {
       await second?.stop();
