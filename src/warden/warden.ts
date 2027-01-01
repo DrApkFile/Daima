@@ -9,6 +9,7 @@ import { timingSafeEqual } from "node:crypto";
 import { decide, INITIAL, type Action, type Config, type Event, type LeaseState, type Reply } from "../lease.js";
 import { safePath, scan, sha256 } from "../manifest.js";
 import { renderPage } from "./page.js";
+import { renderClassicPage } from "./page-classic.js";
 
 export interface WardenOptions {
   readonly home: string;
@@ -343,7 +344,7 @@ export class Warden {
       if (req.method === "GET" && url.pathname === "/healthz") return send(200, { ok: true });
       if (this.o.demo && (url.pathname.startsWith("/try/") || url.pathname === "/runs.json")) return this.o.demo.handle(req, res);
       // The read-only timeline page and its data are public; everything else needs the secret.
-      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/timeline.json" || url.pathname === "/progress.json")) return this.handlePublic(req, res);
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/classic" || url.pathname === "/timeline.json" || url.pathname === "/progress.json")) return this.handlePublic(req, res);
       if (!this.authorised(req)) return send(401, { error: "unauthorised" });
 
       if (req.method === "GET" && url.pathname === "/status") return send(200, this.status());
@@ -474,7 +475,7 @@ export class Warden {
       return;
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(renderPage());
+    res.end(url.pathname === "/classic" ? renderClassicPage() : renderPage());
   }
 
   publicTimeline(): { at: number; kind: string; detail: string }[] {

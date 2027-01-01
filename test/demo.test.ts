@@ -158,6 +158,11 @@ describe("judge demo", () => {
       expect((await fetch(`${base}/try/plug`, { method: "POST" })).status).toBe(409);
       expect((await fetch(`${base}/runs.json`)).status).toBe(200);
       expect((await fetch(`${base}/status`)).status).toBe(401);
+      // The page and the previous look both serve the same demo controls and lists.
+      for (const path of ["/", "/classic"]) {
+        const html = await (await fetch(`${base}${path}`)).text();
+        for (const id of ["lap", "spr", "go", "plug", "verdict", "vHead", "stats", "tl", "real"]) expect(html).toContain(`id="${id}"`);
+      }
     } finally {
       await w.close();
       api.close();
