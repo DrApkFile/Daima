@@ -26,9 +26,12 @@ jobs:
           curl -sSfL -o video/voices/en_US-ljspeech-high.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx.json
           node video/voice.mjs
           python3 video/build.py
-      - name: Keep the video as a run artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: daima-demo
-          path: video/daima-demo.mp4
-          retention-days: 14
+      - name: Keep the video on the video branch
+        run: |
+          git config user.name "DrApkFile"
+          git config user.email "DrApkFile@users.noreply.github.com"
+          cp video/daima-demo.mp4 /tmp/daima-demo.mp4
+          git fetch -q --depth 1 origin video || true
+          if git rev-parse -q --verify FETCH_HEAD >/dev/null; then git checkout -q -B video FETCH_HEAD; else git checkout -q --orphan video && git rm -rqf .; fi
+          cp /tmp/daima-demo.mp4 daima-demo.mp4
+          git add daima-demo.mp4 && git commit -qm "Demo video draft" && git push -q origin video
