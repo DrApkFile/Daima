@@ -8,9 +8,9 @@ const command = `<html><body style="${base}background:#0b1020;color:#e5e7eb"><di
 <pre style="margin:0;padding:34px 36px;font:30px/1.6 'DejaVu Sans Mono',monospace"><span style="color:#64748b">$</span> python train.py
 <span style="color:#64748b">$</span> <span style="color:#a78bfa;font-weight:700">daima run --</span> python train.py
 <span style="color:#22c55e">daima</span>  heartbeat every 5 s, checkpoint every 10 s → your Sprite</pre></div></body></html>`;
-const end = `<html><body style="${base}background:#f7f7f5;color:#111"><div style="text-align:center"><div style="font-size:72px;font-weight:800;letter-spacing:-.02em">Daima</div><div style="font-size:26px;color:#444;margin-top:8px">When the light goes, the job keeps going.</div>
-<div style="margin-top:36px;font-size:22px;line-height:1.8"><div>Try it: <b>daima-daima-live-cao2h.sprites.app</b></div><div>Code: <b>github.com/DrApkFile/daima</b></div></div>
-<div style="margin-top:28px;display:inline-block;background:#ede9fe;color:#4c1d95;padding:10px 18px;border-radius:999px;font-size:18px;font-weight:600">Built on Fly.io Sprites · Fly.io Hack-mas 2026</div></div></body></html>`;
+const end = `<html><body style="${base}background:#f7f7f5;color:#111"><div style="text-align:center"><svg width="96" height="96" viewBox="0 0 96 96" style="display:block;margin:0 auto 14px"><rect width="96" height="96" rx="22" fill="#111827"/><path d="M52 14 28 52h16l-4 30 26-40H50z" fill="#f5b301"/></svg><div style="font-size:72px;font-weight:800;letter-spacing:-.02em">Daima</div><div style="font-size:26px;color:#444;margin-top:8px">When the light goes, the job keeps going.</div>
+<div style="margin-top:36px;font-size:22px;line-height:1.8"><div>Try it: <b>daima-daima-live-cao2h.sprites.app</b></div><div>Code: <b>github.com/DrApkFile/Daima</b></div></div>
+<div style="margin-top:28px;display:inline-block;background:#ede9fe;color:#4c1d95;padding:10px 18px;border-radius:999px;font-size:18px;font-weight:600">Built on Fly.io Sprites · Box connector · Fly.io Hack-mas 2026</div></div></body></html>`;
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 for (const [name, html] of [["command", command], ["endcard", end]]) { await p.setContent(html); await p.screenshot({ path: `video/out/${name}.png` }); }

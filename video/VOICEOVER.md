@@ -8,8 +8,10 @@ Now watch. I pull the plug. The heartbeats stop. The Sprite waits a moment, in c
 
 It finishes, and it checks its answer against a run that was never interrupted. Same answer, to the last bit.
 
+Then the results land in my Box folder, through the Sprites Box connector, so I can open them on my phone while the laptop is still dead. The Sprite never holds my Box password. Then it goes back to sleep, so I only pay while it's working.
+
 If my laptop wakes up late and tries to carry on, it gets fenced out and stops its own copy. There's never two of the same job running. I tested that against two thousand random orders of events.
 
-I ran five real power cuts from a remote machine to the Sprite. Five out of five finished with the same answer, and the Sprite took over within two seconds of the grace period. Without Daima, none of those five would finish until the light came back, and most jobs would start again from zero. When the job is done, the results land in my Box folder, so I can open them on my phone while the laptop is still dead. Then the Sprite goes back to sleep, so I only pay while it's working.
+I ran five real power cuts from a remote machine to the Sprite. Five out of five finished with the same answer, and the Sprite took over within two seconds of the grace period. Without Daima, none of those five would finish until the light came back, and most jobs would start again from zero.
 
 Daima. When the light goes, the job keeps going. Try it yourself: the link is right here.
