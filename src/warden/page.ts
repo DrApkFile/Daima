@@ -25,11 +25,11 @@ nav{display:flex;gap:8px;align-items:center}
 nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px}
 .pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:2px solid var(--ink);padding:10px 20px;font-weight:700;text-decoration:none;color:var(--ink);background:transparent}
 .pill.solid{background:var(--ink);color:var(--paper)}
-.band{padding:64px 0}
+.band{padding:64px 0}.hero.band{padding:40px 0 48px}
 .hero{background:var(--amber)}
 .kick{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px;margin:0 0 14px}
-h1{font-weight:900;font-size:clamp(44px,8vw,104px);line-height:.95;letter-spacing:-.045em;margin:0 0 22px;max-width:11ch}
-.lede{font-size:clamp(17px,1.6vw,21px);max-width:62ch;margin:0 0 34px}
+h1{font-weight:900;font-size:clamp(40px,6vw,80px);line-height:.95;letter-spacing:-.045em;margin:0 0 20px}
+.lede{font-size:clamp(16px,1.5vw,19px);max-width:78ch;margin:0 0 26px}
 .stage{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
 .card{background:var(--paper);border:2px solid var(--ink);border-radius:24px;padding:22px;position:relative;transition:background .35s,color .35s,opacity .35s,transform .35s}
 .card.on{background:var(--ink);color:var(--paper);transform:translateY(-3px)}
@@ -77,7 +77,7 @@ footer b{color:var(--paper)}footer a{color:var(--amber)}
 <main id="top">
 <section class="band hero" id="try"><div class="wrap">
 <p class="kick">Daima · Fly.io Hack-mas</p>
-<h1>Pull the plug. Watch the job move.</h1>
+<h1>Pull the plug.<br>Watch the job move.</h1>
 <p class="lede">In Lagos the power goes without warning, and a laptop running a long job dies with it. Daima watches the job from a Fly.io Sprite; when the laptop goes quiet, the Sprite takes the job from its last checkpoint and finishes it with exactly the same answer, then puts the results in Box through the Sprites Box connector.</p>
 <div class="stage">
  <div class="card" id="lap"><h3>Laptop</h3><div class="big" id="lapStep">–</div><div class="what" id="lapWhat">Waiting for you to start a job.</div><div class="bar"><i id="lapBar"></i></div></div>
