@@ -24,7 +24,7 @@ function pieces(p) {
 }
 async function speak(text, file) {
   if (ENGINE === "piper") {
-    execFileSync("piper", ["--model", `video/voices/${VOICE}.onnx`, "--output_file", file, "--length_scale", "1.02", "--sentence_silence", "0.18"], { input: text });
+    execFileSync("piper", ["--model", `video/voices/${VOICE}.onnx`, "--output_file", file, "--length_scale", process.env.VO_LENGTH_SCALE || "0.86", "--sentence_silence", "0.08"], { input: text });
     return;
   }
   for (let a = 0; a < 6; a++) {
@@ -50,9 +50,9 @@ for (const [i, p] of paras.entries()) {
     files.push(f);
     if (ENGINE !== "piper") await sleep(1500);
   }
-  // Join the sentences with a short breath between them, at one sample rate.
+  // Join the pieces, trimming the silence the engine leaves at each end, at one sample rate.
   const inputs = files.flatMap((f) => ["-i", f]);
-  const chain = files.map((_, k) => `[${k}:a]aresample=24000,aformat=channel_layouts=mono,apad=pad_dur=0.22[a${k}]`).join(";") + ";" + files.map((_, k) => `[a${k}]`).join("") + `concat=n=${files.length}:v=0:a=1[out]`;
+  const chain = files.map((_, k) => `[${k}:a]aresample=24000,aformat=channel_layouts=mono,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,apad=pad_dur=${ENGINE === "piper" ? 0.02 : 0.12}[a${k}]`).join(";") + ";" + files.map((_, k) => `[a${k}]`).join("") + `concat=n=${files.length}:v=0:a=1[out]`;
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...inputs, "-filter_complex", chain, "-map", "[out]", `${out}/vo_${i}.wav`]);
   const len = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", `${out}/vo_${i}.wav`]).toString().trim());
   lengths.push(len);

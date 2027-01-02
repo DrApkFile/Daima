@@ -19,7 +19,7 @@ order = names + ["end"]
 clips, durations = [], []
 for i, name in enumerate(names):
     start, stop = times[name], times[order[i + 1]]
-    target = round(vo["lengths"][i] + 0.6, 2) if vo else round(len(paras[i].split()) / WPS + 0.8, 2)
+    target = round(vo["lengths"][i] + 0.35, 2) if vo else round(len(paras[i].split()) / WPS + 0.8, 2)
     fs = [f for f in frames if start <= f["t"] - t0 < stop]
     before = [f for f in frames if f["t"] - t0 < start]
     if before: fs = [dict(before[-1], t=t0 + start)] + fs
@@ -61,7 +61,7 @@ for i, p in enumerate(paras):
     if cur: chunks.append(" ".join(cur))
     spoken = (vo["lengths"][i] if vo else durations[i] - 0.4)
     per = spoken / sum(len(c.split()) for c in chunks)
-    t = cursor + 0.2
+    t = cursor + 0.1
     for c in chunks:
         d = len(c.split()) * per
         ass.append(f"Dialogue: 0,{ts(t)},{ts(t + d)},Sub,,0,0,0,,{c}")
@@ -73,19 +73,25 @@ open(f"{V}/subs.ass", "w").write("\n".join(ass) + "\n")
 # so nothing in the video is someone else's copyrighted music.
 run("python3", "video/music.py", f"{total:.2f}", f"{V}/music.wav")
 if vo:
-    # Each paragraph starts 0.2 s into its scene. The music dips about 10 dB under the voice (sidechain ducking),
+    # Each paragraph starts 0.1 s into its scene. The music dips about 10 dB under the voice (sidechain ducking),
     # keyed 0.35 s early so it is already down when a line starts.
     ins, parts, start = [], [], 0.0
     for i in range(len(names)):
         ins += ["-i", f"{V}/vo_{i}.wav"]
-        ms = int((start + 0.2) * 1000)
+        ms = int((start + 0.1) * 1000)
         parts.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[v{i}]")
         start += durations[i]
     n = len(names)
     graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad=whole_dur={total:.2f},asplit=2[voice][kk];" + \
         f"[{n}:a]volume=-3dB[mus];[kk]atrim=start=0.35,asetpts=PTS-STARTPTS,apad[key];[mus][key]sidechaincompress=threshold=0.015:ratio=6:attack=30:release=800:knee=4[duck];[voice][duck]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[mix]"
+    run("ffmpeg", "-y", *ins, "-filter_complex", ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(names))) + f"amix=inputs={len(names)}:normalize=0,apad=whole_dur={total - 4.0:.2f}[o]", "-map", "[o]", "-t", f"{total - 4.0:.2f}", f"{V}/voice_only.wav")
     run("ffmpeg", "-y", *ins, "-i", f"{V}/music.wav", "-filter_complex", graph, "-map", "[mix]", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", f"{V}/mix.m4a")
     run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/mix.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/daima-demo.mp4")
 else:
     run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/music.wav", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "aac", "-b:a", "160k", "-shortest", "video/daima-demo.mp4")
 print(f"video/daima-demo.mp4 {total:.1f}s", [round(d, 1) for d in durations])
+# Pause report: every stretch of 0.25 s or more with no voice, inside lines and between them.
+vt = subprocess.run(["ffmpeg", "-i", f"{V}/mix.m4a" if False else f"{V}/voice_only.wav", "-af", "silencedetect=noise=-40dB:d=0.25", "-f", "null", "-"], capture_output=True, text=True).stderr if vo else ""
+gaps = [float(x) for x in re.findall(r"silence_duration: ([0-9.]+)", vt)]
+json.dump({"total": round(total, 2), "durations": [round(d, 2) for d in durations], "longest_pauses": sorted(gaps, reverse=True)[:8]}, open("video/timing.json", "w"))
+print("timing", open("video/timing.json").read())
